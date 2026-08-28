@@ -6,7 +6,7 @@ void TelemetryPoller::begin(ICoreLink* link) {
 }
 
 void TelemetryPoller::loop() {
-  if (!_link || !_link->supportsCommands()) return;  // no-op on I2C variant
+  if (!_link || !_link->supportsCommands()) return;  // defensive -- always true on the current UART-only link
 
   unsigned long now = millis();
   if (now - _lastPollMs < TELEMETRY_POLL_INTERVAL_MS) return;

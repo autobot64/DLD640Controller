@@ -1,18 +1,6 @@
 #pragma once
 
 // ============================================================
-//  Board / hardware variant
-// ============================================================
-#define BOARD_VARIANT_BACKPACK_UART 1   // core + backpack, UART link
-#define BOARD_VARIANT_BARE_I2C      2   // bare core, I2C keypad expander only
-
-// Default; override with -D BOARD_VARIANT=... in platformio.ini build_flags,
-// or just edit this line directly.
-#ifndef BOARD_VARIANT
-#define BOARD_VARIANT BOARD_VARIANT_BACKPACK_UART
-#endif
-
-// ============================================================
 //  Wi-Fi
 // ============================================================
 #define WIFI_SSID         "your-ssid"
@@ -65,14 +53,31 @@
 // How old the last successful telemetry poll can be before the display's
 // "OK"/"DOWN" header treats the link as down. No direct health signal
 // exists for the UART link beyond telemetry succeeding, so this is a
-// proxy, not a true link-layer check. Not used at all on the I2C
-// keypad-only variant, which has no response channel to judge by.
+// proxy, not a true link-layer check.
 #define DISPLAY_LINK_STALE_MS (TELEMETRY_POLL_INTERVAL_MS * 3)
+
+// ============================================================
+//  Field sync (read-all-from-camera / push-all-to-camera jobs)
+// ============================================================
+// There's no per-command ack, timeout, or retry at the transport layer
+// (see uart_core_link.cpp) -- responses self-identify by command name
+// in the payload (e.g. "SCO,161"), so a job here just paces one request
+// at a time and updates whatever comes back, without knowing for certain
+// whether a given field's response was lost. FIELD_SYNC_STEP_MS paces
+// that -- keep it >= DALI_MIN_COMMAND_SPACING_MS so this job can never
+// flood the shared queue.
+#define FIELD_SYNC_STEP_MS 150UL
 
 // ============================================================
 //  Web server
 // ============================================================
 #define HTTP_PORT 80
+
+// ============================================================
+//  Presets
+// ============================================================
+#define PRESET_DIR "/presets"
+#define PRESET_NAME_MAX_LEN 32
 
 // ============================================================
 //  Debug console

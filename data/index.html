@@ -343,6 +343,63 @@
   .footnote{
     text-align:center; color:var(--text-faint); font-size:10px; padding:6px 0 2px;
   }
+
+  /* ---------- unmapped-field badge ---------- */
+  .unmapped-badge{
+    display:inline-block; margin-left:6px; font-size:8px; font-weight:700;
+    color:var(--warn); border:1px solid var(--warn); border-radius:2px;
+    padding:0px 4px; letter-spacing:0.5px; vertical-align:middle; cursor:help;
+  }
+
+  /* ---------- sync / presets panel ---------- */
+  .sync-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .sync-row .macro-btn{ flex:none; }
+  .sync-progress{
+    flex:1; min-width:160px; height:6px; background:var(--bg);
+    border:1px solid var(--line); border-radius:3px; overflow:hidden; position:relative;
+  }
+  .sync-progress-bar{
+    height:100%; width:0%; background:var(--ember); transition:width 0.2s ease;
+  }
+  .sync-status-text{ font-size:10px; color:var(--text-faint); white-space:nowrap; }
+
+  .preset-list{ display:flex; flex-direction:column; gap:6px; margin:10px 0; }
+  .preset-row{
+    display:flex; align-items:center; gap:8px; padding:7px 10px;
+    background:var(--bg); border:1px solid var(--line); border-radius:var(--radius);
+  }
+  .preset-name{ flex:1; font-weight:700; }
+  .preset-row button{
+    background:var(--panel-alt); border:1px solid var(--line); color:var(--text-dim);
+    font-family:inherit; font-size:10px; letter-spacing:0.5px; text-transform:uppercase;
+    padding:5px 9px; border-radius:var(--radius); cursor:pointer;
+  }
+  .preset-row button:hover{ border-color:var(--cold); color:var(--cold); }
+  .preset-row button.danger:hover{ border-color:var(--danger); color:var(--danger); }
+  .preset-empty{ color:var(--text-faint); font-size:11px; padding:6px 2px; }
+
+  .save-preset-form{ display:flex; gap:8px; margin-top:4px; }
+  .save-preset-form input{
+    flex:1; background:var(--bg); border:1px solid var(--line); color:var(--text);
+    font-family:inherit; font-size:11px; padding:7px 8px; border-radius:var(--radius);
+  }
+
+  /* ---------- I2C tools panel ---------- */
+  .i2c-body{ padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
+  .i2c-scan-results{
+    display:flex; flex-wrap:wrap; gap:6px; min-height:26px;
+  }
+  .i2c-addr-chip{
+    background:var(--bg); border:1px solid var(--line); color:var(--cold);
+    font-size:11px; padding:4px 8px; border-radius:var(--radius);
+  }
+  .i2c-send-form{ display:flex; gap:6px; flex-wrap:wrap; }
+  .i2c-send-form input{
+    background:var(--bg); border:1px solid var(--line); color:var(--text);
+    font-family:inherit; font-size:11px; padding:7px 8px; border-radius:var(--radius);
+  }
+  .i2c-send-form input[name="addr"]{ width:90px; }
+  .i2c-send-form input[name="bytes"]{ flex:1; min-width:160px; }
 </style>
 </head>
 <body>
@@ -520,6 +577,58 @@
       </div>
 
       <div class="exit-row"><button class="exit-btn" id="exitMenu">Refresh from device</button></div>
+    </div>
+  </div>
+
+  <!-- ===== camera sync + presets ===== -->
+  <div class="panel">
+    <div class="panel-head"><span>Camera Sync &amp; Presets</span><span id="syncStatusText" class="sync-status-text"></span></div>
+    <div class="panel-body">
+      <div class="sync-row">
+        <button class="macro-btn" id="syncReadBtn">Read all from camera</button>
+        <button class="macro-btn" id="syncPushBtn">Push all to camera</button>
+        <div class="sync-progress"><div class="sync-progress-bar" id="syncProgressBar"></div></div>
+      </div>
+
+      <p class="viewport-note" style="margin-top:10px;padding-top:10px;">
+        "Read all" pulls every field that has a known camera command (look
+        for the little warning-colored badge next to a field's name on the
+        tabs above — that marks fields with no known command, which this
+        never touches) and overwrites this UI's values with what the
+        camera actually reports. "Push all" sends this UI's current values
+        back out — useful right after loading a preset below.
+      </p>
+
+      <div class="preset-list" id="presetList">
+        <div class="preset-empty">Loading presets…</div>
+      </div>
+
+      <form class="save-preset-form" id="savePresetForm">
+        <input id="savePresetName" placeholder="Preset name, e.g. outdoor-day" autocomplete="off" />
+        <button type="submit" class="macro-btn">Save current</button>
+        <button type="button" class="macro-btn" id="backupPresetBtn">Backup from camera</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== I2C tools ===== -->
+  <div class="debug" id="i2cPanel">
+    <div class="debug-head" id="i2cToggle">
+      <div class="debug-head-left"><span class="caret">▶</span><span>I2C Tools</span></div>
+      <span style="font-size:10px;color:var(--text-faint)">bus scan + raw send</span>
+    </div>
+    <div class="debug-body">
+      <div class="i2c-body">
+        <div class="sync-row">
+          <button class="macro-btn" id="i2cScanBtn">Scan bus</button>
+          <div class="i2c-scan-results" id="i2cScanResults"></div>
+        </div>
+        <form class="i2c-send-form" id="i2cSendForm">
+          <input name="addr" placeholder="Addr (0x3C or 60)" autocomplete="off" />
+          <input name="bytes" placeholder="Bytes, comma-separated (e.g. 0x00,0xAE)" autocomplete="off" />
+          <button type="submit" class="macro-btn">Send</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -842,6 +951,222 @@
       debugTimer = setInterval(refreshDebug, 1000);
     }
     refreshDebug();
+  });
+
+  // ---------- field capability badges: GET /fields ----------
+  // Marks any config control whose field has no known camera command
+  // (enhancement, correctionMode, alarmEnabled, as of this build) so it's
+  // visually obvious which controls are "saved here" vs "sent to camera".
+  async function loadFieldCapabilities(){
+    try {
+      const caps = await api('/fields');
+      document.querySelectorAll('.value-box[data-field]').forEach(box => {
+        const cap = caps[box.dataset.field];
+        if (!cap) return;
+        if (!cap.set) {
+          const label = box.closest('.menu-row').querySelector('.menu-label');
+          if (label && !label.querySelector('.unmapped-badge')) {
+            const badge = document.createElement('span');
+            badge.className = 'unmapped-badge';
+            badge.textContent = 'local only';
+            badge.title = 'No known camera command for this field yet — it saves here but never reaches the camera.';
+            label.appendChild(badge);
+          }
+        }
+      });
+    } catch (e) {
+      log('sys', `⚠ failed to load field capabilities (${e.message})`);
+    }
+  }
+  loadFieldCapabilities();
+
+  // ---------- sync jobs: POST /sync/read, /sync/push, GET /sync/status ----------
+  const syncReadBtn = $('syncReadBtn');
+  const syncPushBtn = $('syncPushBtn');
+  const syncProgressBar = $('syncProgressBar');
+  const syncStatusText = $('syncStatusText');
+  let syncTimer = null;
+
+  function setSyncButtonsDisabled(disabled){
+    syncReadBtn.disabled = disabled;
+    syncPushBtn.disabled = disabled;
+    $('backupPresetBtn').disabled = disabled;
+  }
+
+  async function pollSyncStatus(onDone){
+    try {
+      const s = await api('/sync/status');
+      if (s.active) {
+        const pct = s.total ? Math.round((s.index / s.total) * 100) : 0;
+        syncProgressBar.style.width = pct + '%';
+        syncStatusText.textContent = `${s.kind === 'read' ? 'Reading' : 'Pushing'} ${s.index}/${s.total}…`;
+        setSyncButtonsDisabled(true);
+      } else {
+        syncProgressBar.style.width = '0%';
+        syncStatusText.textContent = '';
+        setSyncButtonsDisabled(false);
+        if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+        if (onDone) onDone();
+      }
+    } catch (e) {
+      log('sys', `⚠ sync status failed (${e.message})`);
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+      setSyncButtonsDisabled(false);
+    }
+  }
+
+  function startSyncPolling(onDone){
+    if (syncTimer) clearInterval(syncTimer);
+    syncTimer = setInterval(() => pollSyncStatus(onDone), 400);
+  }
+
+  syncReadBtn.addEventListener('click', async () => {
+    try {
+      await api('/sync/read', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      log('sys', '// reading all mapped fields from camera…');
+      startSyncPolling(loadConfig);  // refresh the UI with whatever came back
+    } catch (e) {
+      log('sys', `⚠ couldn't start camera read (${e.message})`);
+    }
+  });
+
+  syncPushBtn.addEventListener('click', async () => {
+    try {
+      await api('/sync/push', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      log('sys', '// pushing all mapped fields to camera…');
+      startSyncPolling();
+    } catch (e) {
+      log('sys', `⚠ couldn't start camera push (${e.message})`);
+    }
+  });
+
+  // ---------- presets: GET/POST /presets, /presets/backup, /presets/load ----------
+  const presetListEl = $('presetList');
+
+  async function loadPresets(){
+    try {
+      const { presets } = await api('/presets');
+      presetListEl.innerHTML = '';
+      if (!presets || !presets.length) {
+        presetListEl.innerHTML = '<div class="preset-empty">No presets saved yet.</div>';
+        return;
+      }
+      presets.forEach(name => {
+        const row = document.createElement('div');
+        row.className = 'preset-row';
+        row.innerHTML = `<span class="preset-name">${name}</span>
+          <button data-action="load">Load</button>
+          <button data-action="delete" class="danger">Delete</button>`;
+        row.querySelector('[data-action="load"]').addEventListener('click', () => loadPreset(name));
+        row.querySelector('[data-action="delete"]').addEventListener('click', () => deletePreset(name));
+        presetListEl.appendChild(row);
+      });
+    } catch (e) {
+      presetListEl.innerHTML = '<div class="preset-empty">Failed to load presets.</div>';
+      log('sys', `⚠ failed to load presets (${e.message})`);
+    }
+  }
+  loadPresets();
+
+  async function loadPreset(name){
+    try {
+      await api('/presets/load', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name})
+      });
+      log('sys', `// loaded preset "${name}", pushing to camera…`);
+      loadConfig();  // reflect the loaded values immediately
+      startSyncPolling();
+    } catch (e) {
+      log('sys', `⚠ failed to load preset "${name}" (${e.message})`);
+    }
+  }
+
+  async function deletePreset(name){
+    try {
+      await fetch('/presets?name=' + encodeURIComponent(name), { method: 'DELETE' });
+      loadPresets();
+    } catch (e) {
+      log('sys', `⚠ failed to delete preset "${name}" (${e.message})`);
+    }
+  }
+
+  $('savePresetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nameInput = $('savePresetName');
+    const name = nameInput.value.trim();
+    if (!name) return;
+    try {
+      await api('/presets', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name})
+      });
+      nameInput.value = '';
+      loadPresets();
+    } catch (e2) {
+      log('sys', `⚠ failed to save preset (${e2.message})`);
+    }
+  });
+
+  $('backupPresetBtn').addEventListener('click', async () => {
+    const name = $('savePresetName').value.trim();
+    if (!name) { log('sys', '⚠ type a name first, then "Backup from camera"'); return; }
+    try {
+      await api('/presets/backup', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name})
+      });
+      log('sys', `// reading from camera, will save as "${name}" when done…`);
+      startSyncPolling(() => { loadConfig(); loadPresets(); $('savePresetName').value = ''; });
+    } catch (e) {
+      log('sys', `⚠ failed to start backup (${e.message})`);
+    }
+  });
+
+  // ---------- I2C tools: GET /i2c/scan, POST /i2c/send ----------
+  const i2cPanel = $('i2cPanel');
+  $('i2cToggle').addEventListener('click', () => i2cPanel.classList.toggle('open'));
+
+  $('i2cScanBtn').addEventListener('click', async () => {
+    const results = $('i2cScanResults');
+    results.innerHTML = '<span class="preset-empty">Scanning…</span>';
+    try {
+      const { addresses } = await api('/i2c/scan');
+      results.innerHTML = '';
+      if (!addresses || !addresses.length) {
+        results.innerHTML = '<span class="preset-empty">No devices found.</span>';
+        return;
+      }
+      addresses.forEach(a => {
+        const chip = document.createElement('span');
+        chip.className = 'i2c-addr-chip';
+        chip.textContent = `${a.hex} (${a.dec})`;
+        results.appendChild(chip);
+      });
+    } catch (e) {
+      results.innerHTML = '';
+      log('sys', `⚠ I2C scan failed (${e.message})`);
+    }
+  });
+
+  function parseIntFlexible(str){
+    str = str.trim();
+    if (/^0x/i.test(str)) return parseInt(str, 16);
+    return parseInt(str, 10);
+  }
+
+  $('i2cSendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const addr = parseIntFlexible(form.addr.value);
+    const bytes = form.bytes.value.split(',').map(s => s.trim()).filter(s => s.length).map(parseIntFlexible);
+    if (Number.isNaN(addr)) { log('sys', '⚠ invalid I2C address'); return; }
+    try {
+      const res = await api('/i2c/send', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ address: addr, bytes })
+      });
+      log('sys', res.ok ? `// I2C write to 0x${addr.toString(16)} ok` : `⚠ I2C write to 0x${addr.toString(16)} got no ACK`);
+    } catch (err) {
+      log('sys', `⚠ I2C send failed (${err.message})`);
+    }
   });
 })();
 </script>

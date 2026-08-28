@@ -8,6 +8,8 @@
 #include "app_state.h"
 #include "web_server.h"
 #include "display.h"
+#include "field_sync.h"
+#include "i2c_tools.h"
 
 static ICoreLink* g_link = nullptr;
 static TelemetryPoller g_telemetry;
@@ -58,12 +60,23 @@ void setup() {
     WebServerModule::pushDebugLine(isTx, line);
   });
   g_link->setResponseCallback([](const String& response) {
+    // Both listeners get every response -- they each only act on the
+    // command names they recognize and ignore the rest, so there's no
+    // ordering concern between them.
     g_telemetry.handleResponse(response);
+    g_fieldSync.handleResponse(response);
   });
   g_link->begin();
 
   g_telemetry.begin(g_link);
+  g_fieldSync.begin(g_link);
 
+  // I2C bus init before the display -- both the display and I2cTools
+  // target the same PIN_I2C_SDA/SCL at the same clock speed, so calling
+  // this first and letting the display's own u8g2.begin() reuse the
+  // already-configured bus is harmless. If you ever see I2C weirdness,
+  // this ordering is worth double-checking first.
+  I2cTools::begin();
   g_display.begin();
 
   connectWiFi();
@@ -77,6 +90,7 @@ void setup() {
 void loop() {
   g_link->loop();          // pumps the outgoing queue, reads any responses
   g_telemetry.loop();      // enqueues the next round-robin poll, if due
+  g_fieldSync.loop();      // advances any active read-all/push-all job
   WebServerModule::loop(); // handles incoming HTTP requests
 
   const auto& snap = g_telemetry.snapshot();

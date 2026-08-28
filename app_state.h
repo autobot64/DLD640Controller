@@ -2,11 +2,11 @@
 #include <Arduino.h>
 
 // Persisted (NVS-backed) copy of the config-menu values from the outline's
-// Section 7. This is the ESP32-side cache of what we last set on the
-// core -- it does not read the core's own settings on boot, since the
-// only way to do that is by parsing OSD menu text, which isn't
-// implemented here. Treat these as "last value we sent", not "ground
-// truth" until you've verified the core actually applied it.
+// Section 7. This does NOT automatically read the core's own settings on
+// boot -- it's whatever was last set or loaded here. Call POST /sync/read
+// (or /presets/backup to also save the result) to pull fresh values from
+// the camera on demand; see field_sync.h/dali_fields.h for how that
+// works and which fields actually have a known read command.
 struct AppState {
   // Image
   int gain = 120;

@@ -25,11 +25,13 @@ set:
 | PSRAM | **OPI PSRAM** | this chip's 8MB embedded PSRAM is Octal on N16R8-class modules, not Quad — picking the wrong one won't fail to compile, it'll boot-loop or corrupt PSRAM at runtime |
 | Partition Scheme | any 16MB scheme with a SPIFFS/FFat data partition (e.g. "16M Flash (2MB APP/12.9MB FATFS)") | needs enough space for LittleFS to hold `data/index.html`; the exact size doesn't matter much since the web UI is only ~35KB |
 
-**No pin changes needed.** This chip's reserved ranges are GPIO26–32
-(SPI flash, always), GPIO33–37 (Octal PSRAM, since this module has it),
-GPIO19–20 (native USB D-/D+, in use since USB mode is USB-Serial/JTAG),
-and the strapping pins GPIO0/3/45/46. The project's pins (16, 17, 21, 22, 2)
-don't fall in any of those ranges.
+**No pin changes needed for UART/status LED.** This chip's reserved ranges are
+GPIO26–32 (SPI flash, always), GPIO33–37 (Octal PSRAM, since this module has
+it), GPIO19–20 (native USB D-/D+, in use since USB mode is USB-Serial/JTAG),
+and the strapping pins GPIO0/3/45/46. The UART pins (16, 17) and status LED
+(2) don't fall in any of those ranges. The I2C bus (GPIO0/1, see below) was
+moved there deliberately — see the pin mapping section for why GPIO0 is fine
+here despite being a strapping pin.
 
 The PlatformIO project (`platformio.ini`) has an `[env:esp32-s3]` section
 already set up with the equivalent flags (`qio_opi` memory type, 16MB flash,
@@ -57,61 +59,49 @@ build from the command line or VSCode.
 5. **Flash the firmware** as normal (Upload button). Open the Serial
    Monitor at 115200 baud to see Wi-Fi connect status and the assigned IP.
 
-## Selecting the hardware variant
+## Hardware
 
-Set in `config.h`:
-```cpp
-#define BOARD_VARIANT BOARD_VARIANT_BACKPACK_UART   // or BOARD_VARIANT_BARE_I2C
-```
-This is compile-time, not a runtime toggle — the two hardware variants are
-wired completely differently, so pick one and re-flash to switch.
+Single link type now: UART to the Dali core. The earlier "bare module +
+I2C GPIO-expander keypad" variant has been removed — it was never
+confirmed against real hardware, and this project only needs one link
+type. `core_link.h`'s `ICoreLink` interface is still the extension point
+if a different link type is ever worth adding back.
 
 ## Pin mapping
 
-Edit `pin_config.h` to match your actual wiring — the defaults below are a
-starting point, not a guarantee for your specific board/backpack.
+Edit `pin_config.h` to match your actual wiring. All pins are declared
+unconditionally now — no `#if`/board-variant branching to navigate.
 
-### Backpack / UART variant
 | Signal | ESP32 pin | Core header pin |
 |---|---|---|
-| RX2 (core → ESP32) | GPIO16 | J2 pin 44 (FPGA_TXD) |
-| TX2 (ESP32 → core) | GPIO17 | J2 pin 45 (FPGA_TXD, labeled "reception" in the manual) |
+| UART2 RX (core → ESP32) | GPIO16 | J2 pin 44 (FPGA_TXD) |
+| UART2 TX (ESP32 → core) | GPIO17 | J2 pin 45 (FPGA_TXD, labeled "reception" in the manual) |
 | Core reset (optional) | — (unused, -1) | only if your backpack exposes one |
+| I2C SDA | GPIO0 | — (status OLED + general I2C scanning, see below) |
+| I2C SCL | GPIO1 | — |
+| Status LED | GPIO2 | most dev boards' onboard LED |
 
-### Bare module / I2C variant
-| Signal | ESP32 pin |
-|---|---|
-| SDA | GPIO21 |
-| SCL | GPIO22 |
+**GPIO0 is this chip's boot-mode strapping pin** — pulled low at
+power-on/reset, it forces download mode instead of a normal boot. I2C
+idles high via pull-ups, so this is normally fine once the board is
+running; if you ever see intermittent boot failures (board won't come up
+normally, only reflashes), moving SDA off GPIO0 is the first thing to try.
+GPIO1 has no such restriction.
 
-I2C GPIO expander (PCF8574 assumed) at address `0x20`, bits mapped to the
-core's KEY1–KEY5 header pins:
+**"S" has no confirmed pin on the D8X3C core itself** — the manual only
+lists 5 key pins on the J2 header (KEY1–KEY5 = +, −, F, M, C). It's still
+sent as `KBD,S` over UART since the core might accept it as a
+protocol-level key even without a dedicated physical pin — untested.
 
-| Expander bit | Core key | J2 pin |
-|---|---|---|
-| 0 | + | 5 (KEY1) |
-| 1 | − | 6 (KEY2) |
-| 2 | F | 7 (KEY3) |
-| 3 | M | 3 (KEY4) |
-| 4 | C | 4 (KEY5) |
+### I2C tools
 
-**"S" has no confirmed pin on the J2 header** — the D8X3C manual only lists
-5 key pins (KEY1–KEY5 = +, −, F, M, C). Until verified otherwise on real
-hardware, `sendKey('S')` on the I2C variant logs a warning and does
-nothing. On the UART variant it's still sent as `KBD,S` since the core
-might accept it as a protocol-level key even without a dedicated physical
-pin — untested.
-
-### Common
-| Signal | ESP32 pin |
-|---|---|
-| Status LED | GPIO2 (most dev boards' onboard LED) |
+Since the dedicated keypad-expander use of I2C is gone, what's left is a
+generic scanner + raw-write tool (`i2c_tools.h/.cpp`, exposed as
+`GET /i2c/scan` and `POST /i2c/send` — there's a panel for both in the web
+UI's debug section). Useful for confirming the OLED's actual address, or
+probing anything else you put on that bus later.
 
 ### Status OLED — JMD 1.3" I2C display
-| Signal | ESP32 pin |
-|---|---|
-| SDA | GPIO21 (shares the keypad expander's bus on the I2C variant, or its own bus on the UART variant) |
-| SCL | GPIO22 |
 
 **Assumption, not a confirmed spec:** this module is treated as an
 SH1106-controller 128×64 panel at I2C address `0x3C` — the common
@@ -123,18 +113,18 @@ stays blank or shows garbage, the constructor line at the top of
 static U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2(...);
 ```
 Swap in `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` or `U8G2_SSD1309_128X64_NONAME0_F_HW_I2C`
-if your unit turns out to use one of those instead.
+if your unit turns out to use one of those instead — or run the I2C
+scanner above to at least confirm the address matches `0x3C` before
+chasing the controller type.
 
 The display shows the same 5 lines, in the same order, as the web UI's
 "Status Display" panel — header (link + health), spot temp, gain/zoom/
 emissivity, temperature range gear, and grey min/avg/max. If you add or
 reorder a field on one side (`display.cpp`'s `update()` or
 `renderMiniDisplay()` in `data/index.html`), update the other to match.
-There's no direct link-health signal for the UART variant — the "OK"/
-"DOWN" header is a proxy based on whether telemetry has come back
-recently (`DISPLAY_LINK_STALE_MS` in `config.h`), not a true heartbeat.
-On the I2C keypad-only variant there's no response channel at all, so it
-always shows "OK" once the keypad expander is up.
+There's no direct link-health signal — the "OK"/"DOWN" header is a proxy
+based on whether telemetry has come back recently
+(`DISPLAY_LINK_STALE_MS` in `config.h`), not a true heartbeat.
 
 ## UART polling / pacing
 
@@ -157,21 +147,61 @@ wiki). Treat both as starting points to tune against your actual hardware:
 if responses start arriving late or garbled, raise them; if the core keeps
 up fine, you can lower them.
 
-## What's stubbed / not wired up yet
+## Field wiring — what actually reaches the camera
 
-- `data/index.html` now calls the real API: `GET /status` (polled every
-  1.5s for link state + telemetry), `GET`/`POST /config` (loads on page
-  load, saves on every stepper/cycle change), `POST /key` (key remote +
-  macros), `POST /cmd` (raw console), and `GET /debug` (polled while the
-  debug panel is open). It no longer simulates responses locally.
-- `POST /config` updates the ESP32-side cached settings and persists them
-  to NVS (`Preferences`), but does **not** yet push each field to the core
-  over UART — that mapping (e.g. gain → `SCO`, brightness → `IBR`) needs to
-  be added per-field as you verify each command against real hardware. The
-  UI will show the value change locally and save it, but nothing physically
-  happens on the camera until that mapping exists.
+`dali_fields.cpp` maps AppState fields to Dali SET/GET command pairs,
+sourced from the RECESSIM wiki's command table — **none of it is verified
+against your specific hardware beyond whatever you've tested yourself.**
+Every `POST /config` change to a mapped field is sent to the camera
+immediately over UART, not just cached.
+
+| Mapped (reaches the camera) | Not mapped (saved here only) |
+|---|---|
+| gain (`SCO`/`GCO`), brightness (`IBR`/`GBR`), zoom (`SZM`/`GZM`), palette (`SPA`/`GPA`), mirror V+H (`SMR`/`GMR`, one combined bitmask command), emissivity (`SEM`/`GEM`), revise temp (`SRT`/`GRT`), revise distance (`SRD`/`GRD`), humidity (`SHD`/`GHD`), ambient temp (`SET`/`GET`), range gear (`STD`/`GTD`), fire threshold (`SAV`/`GAV`) | enhancement, correctionMode, alarmEnabled — no known command for these three; they persist to NVS and round-trip through presets, they just never touch the camera |
+
+`GET /fields` reports this same set programmatically (`{"gain":{"set":true,"get":true}, ...}`),
+and the web UI reads it once on load to badge any "local only" control.
+
+The `fireThreshold` range is a specific unresolved conflict, not a
+rounding nitpick: the D8X3C manual states 0–21000 for the hot-spot
+threshold, but the wiki's `SAV` table says 0–9999. Neither has been
+checked against real hardware — if you confirm one, update the comment in
+`dali_fields.cpp` alongside the `AppState` field's range.
+
+## Reading from the camera / presets
+
+- **`POST /sync/read`** — reads every mapped field's current value from
+  the camera (one `GET` command at a time, paced by `FIELD_SYNC_STEP_MS`)
+  and overwrites the ESP32's cached `AppState`/NVS with what came back.
+- **`POST /sync/push`** — the reverse: sends every mapped field's current
+  cached value to the camera. Used after loading a preset, or as a
+  general "make sure the camera matches what I last set" button.
+- **`GET /sync/status`** — progress for whichever job is running
+  (`{"active":true,"kind":"read","index":3,"total":12}`); the web UI polls
+  this every 400ms while a job is active and disables the sync/backup
+  buttons meanwhile.
+- **Presets** (`GET/POST/DELETE /presets`) — named snapshots of the full
+  `AppState` (mapped fields *and* the three unmapped ones), stored as one
+  JSON file per preset under `/presets/` on LittleFS. `POST /presets/load`
+  loads a preset into `AppState` immediately, then kicks off a
+  `PushAll` job to actually apply it to the camera.
+- **`POST /presets/backup`** — the "back up current camera settings" flow:
+  runs a full `ReadAll`, then saves the result as the named preset once it
+  finishes. This is how you'd capture the camera's factory/current state
+  before experimenting.
+
+None of this has a request/response ack at the transport layer (see
+`uart_core_link.cpp` — it's still pure time-paced, not response-gated).
+Read/push jobs identify which field a response belongs to by the command
+name embedded in the reply itself (e.g. `"SCO,161"` → gain), not by
+tracking request order — so a dropped response just means that one field
+silently keeps its old value for this pass, not a stuck job. There's no
+retry within a single sync run; running `/sync/read` again is the retry.
+
+## Other current limitations
+
 - "Alarm mode" (No/Level/Point) is UI-only — there's no backing field in
-  `AppState` yet, so changing it doesn't persist or call the API.
+  `AppState`, so changing it doesn't persist or call the API.
 - Comm settings (`BAC` / baud / protocol) are intentionally **not**
   reachable from the web UI or the `/cmd` API — `handleCmd()` rejects
   `BAC` outright, server-side, with no unlock path.
@@ -183,14 +213,17 @@ up fine, you can lower them.
 | File | Purpose |
 |---|---|
 | `DLD640Controller.ino` | `setup()`/`loop()`, wires everything together |
-| `config.h` | Wi-Fi, UART pacing/polling, board variant selector |
-| `pin_config.h` | GPIO/I2C pin mapping for both hardware variants |
-| `core_link.h` / `core_link_factory.cpp` | `ICoreLink` interface + factory picking UART or I2C impl |
+| `config.h` | Wi-Fi, UART pacing/polling, field-sync/preset/debug tuning |
+| `pin_config.h` | GPIO/I2C pin mapping (single hardware path now) |
+| `core_link.h` / `core_link_factory.cpp` | `ICoreLink` interface + factory (just `UartCoreLink` now) |
 | `uart_core_link.h/.cpp` | UART queue, pacing, TX/RX pump |
-| `i2c_keypad_link.h/.cpp` | I2C expander key-press emulation |
 | `dali_protocol.h/.cpp` | Frame builder + streaming parser (STX/len/checksum/ETX) |
+| `dali_fields.h/.cpp` | AppState field ↔ Dali SET/GET command table, encode/decode, mirror bitmask handling |
+| `field_sync.h/.cpp` | Async read-all-from-camera / push-all-to-camera job, stepped across `loop()` |
+| `preset_store.h/.cpp` | Named `AppState` snapshots as JSON files on LittleFS |
+| `i2c_tools.h/.cpp` | Generic I2C scan + raw write, for the OLED and anything else on the bus |
 | `telemetry.h/.cpp` | Round-robin `GTV`/`QYA`/`QYI`/`QYM` poller |
 | `display.h/.cpp` | Drives the JMD 1.3" I2C OLED, mirroring the web UI's telemetry panel |
 | `app_state.h/.cpp` | Config fields persisted to NVS |
 | `web_server.h/.cpp` | HTTP routes + LittleFS static serving |
-| `data/index.html` | Web UI (front-end only for now, see above) |
+| `data/index.html` | Web UI — fully wired to the live API, no simulated responses |
