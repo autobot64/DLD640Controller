@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D8X3C · DLD640 Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:        #0A0C0D;
+    --panel:     #131619;
+    --panel-alt: #1A1E21;
+    --line:      #262B2E;
+    --line-soft: #1E2225;
+    --text:      #E9E6DF;
+    --text-dim:  #8B9094;
+    --text-faint:#565B5F;
+    --ember:     #FF5A36;
+    --ember-dim: #4A2318;
+    --cold:      #49B4FF;
+    --ok:        #4CD07D;
+    --warn:      #FFB020;
+    --danger:    #FF4545;
+    --radius: 2px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'JetBrains Mono', ui-monospace, monospace;
+    font-size:13px;
+    line-height:1.5;
+    min-height:100vh;
+    background-image:
+      radial-gradient(ellipse at top left, rgba(255,90,54,0.05), transparent 45%),
+      radial-gradient(ellipse at bottom right, rgba(73,180,255,0.04), transparent 50%);
+  }
+
+  a{color:var(--cold);}
+
+  .app{
+    max-width:1180px;
+    margin:0 auto;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    min-height:100vh;
+  }
+
+  /* ---------- header ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:10px 14px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    font-weight:800;
+    letter-spacing:0.5px;
+    font-size:14px;
+  }
+  .brand .sub{
+    font-weight:500;
+    color:var(--text-faint);
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+  }
+  .status-cluster{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    font-size:11px;
+    color:var(--text-dim);
+    flex-wrap:wrap;
+  }
+  .status-item{display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--ok);
+    box-shadow:0 0 6px var(--ok);
+    flex:none;
+  }
+  .dot.i2c{background:var(--cold);box-shadow:0 0 6px var(--cold);}
+  .dot.off{background:var(--text-faint);box-shadow:none;}
+  .clock{color:var(--text-faint);font-variant-numeric:tabular-nums;}
+
+  /* ---------- layout ---------- */
+  .main{
+    display:grid;
+    grid-template-columns:minmax(300px,420px) 1fr;
+    gap:12px;
+    align-items:start;
+  }
+  @media (max-width:840px){
+    .main{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 12px;
+    border-bottom:1px solid var(--line);
+    background:var(--panel-alt);
+    font-size:10px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--text-faint);
+  }
+  .panel-body{padding:12px;}
+
+  /* ---------- mini OLED (mirrors the physical JMD 1.3" display) ---------- */
+  .viewport-wrap{display:flex;flex-direction:column;gap:12px;}
+  .mini-oled{
+    background:#04100e;
+    border:6px solid #1c1f22;
+    border-radius:4px;
+    aspect-ratio:128/64;
+    width:100%;
+    padding:6px 8px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    box-shadow:inset 0 0 14px rgba(0,0,0,0.65);
+  }
+  .mini-oled-line{
+    color:#7fe9ff;
+    text-shadow:0 0 4px rgba(127,233,255,0.55);
+    font-size:10px;
+    line-height:1.3;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .mini-oled-line.header{
+    font-size:9px;
+    color:#59b6c9;
+    text-shadow:0 0 3px rgba(89,182,201,0.5);
+    letter-spacing:0.5px;
+  }
+  .mini-oled-line.spot{
+    font-size:22px;
+    font-weight:700;
+    color:#eafcff;
+    text-shadow:0 0 8px rgba(234,252,255,0.7);
+  }
+  .viewport-note{
+    color:var(--text-faint); font-size:11px; line-height:1.6;
+    margin:12px 2px 0; padding-top:10px; border-top:1px solid var(--line);
+  }
+
+  /* ---------- key remote ---------- */
+  .keys{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:8px;
+  }
+  .key{
+    background:var(--panel-alt);
+    border:1px solid var(--line);
+    color:var(--text);
+    font-family:inherit;
+    font-weight:700;
+    font-size:15px;
+    padding:14px 0;
+    border-radius:var(--radius);
+    cursor:pointer;
+    transition:transform 0.05s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .key:hover{border-color:var(--text-dim);}
+  .key:active, .key.pressed{
+    transform:translateY(1px);
+    background:var(--ember-dim);
+    border-color:var(--ember);
+    color:#ffd7c9;
+  }
+  .key:focus-visible{outline:2px solid var(--cold); outline-offset:2px;}
+  .key .hint{
+    display:block; font-size:8px; font-weight:500; letter-spacing:0.5px;
+    color:var(--text-faint); margin-top:4px; text-transform:uppercase;
+  }
+  .key:active .hint, .key.pressed .hint{color:#e7b7a6;}
+
+  .macro-row{
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;
+  }
+  .macro-btn{
+    background:none;
+    border:1px dashed var(--line);
+    color:var(--text-dim);
+    font-family:inherit;
+    font-size:10.5px;
+    padding:7px 10px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    letter-spacing:0.3px;
+  }
+  .macro-btn:hover{border-color:var(--cold); color:var(--cold);}
+  .macro-btn.danger:hover{border-color:var(--danger); color:var(--danger);}
+
+  /* ---------- config / OSD menu ---------- */
+  .tabs{
+    display:flex; gap:2px; padding:0 4px;
+    background:var(--panel-alt);
+    border-bottom:1px solid var(--line);
+  }
+  .tab{
+    background:none; border:none; color:var(--text-faint);
+    font-family:inherit; font-size:11px; letter-spacing:1px;
+    text-transform:uppercase; padding:10px 14px; cursor:pointer;
+    border-bottom:2px solid transparent;
+  }
+  .tab:hover{color:var(--text-dim);}
+  .tab.active{color:var(--ember); border-bottom-color:var(--ember);}
+
+  .menu{ padding:6px 4px;}
+  .menu-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 10px;
+    border-bottom:1px dotted var(--line-soft);
+  }
+  .menu-row:last-child{border-bottom:none;}
+  .menu-num{color:var(--text-faint); width:18px; flex:none; text-align:right;}
+  .menu-label{flex:1; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .menu-leader{
+    flex:1; border-bottom:1px dotted var(--line); margin:0 2px; height:1px; min-width:20px;
+  }
+  .menu-value{
+    display:flex; align-items:center; gap:6px;
+    flex:none;
+  }
+  .value-box{
+    min-width:64px; text-align:center;
+    background:var(--bg);
+    border:1px solid var(--line);
+    color:#fff;
+    padding:4px 8px;
+    font-weight:700;
+    border-radius:var(--radius);
+  }
+  .stepper{
+    display:flex; gap:2px;
+  }
+  .step-btn{
+    background:var(--panel-alt); border:1px solid var(--line); color:var(--text-dim);
+    width:22px; height:22px; border-radius:var(--radius); cursor:pointer;
+    font-family:inherit; font-weight:700; line-height:1;
+  }
+  .step-btn:hover{border-color:var(--ember); color:var(--ember);}
+
+  .palette-row .value-box{
+    min-width:110px;
+    padding:3px 8px 3px 3px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .swatch{
+    width:34px; height:14px; border-radius:1px; flex:none;
+    border:1px solid rgba(255,255,255,0.15);
+  }
+  .swatch.white-hot{background:linear-gradient(90deg,#000,#fff);}
+  .swatch.black-hot{background:linear-gradient(90deg,#fff,#000);}
+  .swatch.iron-red{background:linear-gradient(90deg,#000015,#3a0d63,#a3195b,#e2531e,#f7b733,#fff7c2);}
+  .swatch.rainbow{background:linear-gradient(90deg,#000033,#0033cc,#00cc66,#ffee00,#ff6600,#cc0000);}
+
+  .menu-row.locked .menu-label,.menu-row.locked .value-box{opacity:0.4;}
+  .lock-icon{color:var(--warn); font-size:10px;}
+
+  .exit-row{
+    display:flex; justify-content:flex-end; padding:10px 12px 4px;
+  }
+  .exit-btn{
+    background:none; border:1px solid var(--line); color:var(--text-dim);
+    font-family:inherit; font-size:10px; letter-spacing:1px; text-transform:uppercase;
+    padding:6px 12px; border-radius:var(--radius); cursor:pointer;
+  }
+  .exit-btn:hover{border-color:var(--text-dim); color:var(--text);}
+
+  /* ---------- debug console ---------- */
+  .debug{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  .debug-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 12px; cursor:pointer; user-select:none;
+    background:var(--panel-alt);
+  }
+  .debug-head-left{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-faint);}
+  .caret{transition:transform 0.15s ease; color:var(--text-faint); font-size:10px;}
+  .debug.open .caret{transform:rotate(90deg);}
+  .debug-body{
+    max-height:0; overflow:hidden; transition:max-height 0.2s ease;
+  }
+  .debug.open .debug-body{max-height:220px;}
+  .console{
+    padding:10px 12px;
+    max-height:220px;
+    overflow-y:auto;
+    font-size:11px;
+    color:var(--text-dim);
+  }
+  .console-line{padding:2px 0; white-space:pre-wrap; word-break:break-all;}
+  .console-line .tx{color:var(--cold);}
+  .console-line .rx{color:var(--ok);}
+  .console-line .sys{color:var(--text-faint);}
+  .console-form{
+    display:flex; gap:6px; padding:8px 12px; border-top:1px solid var(--line);
+  }
+  .console-form input{
+    flex:1; background:var(--bg); border:1px solid var(--line); color:var(--text);
+    font-family:inherit; font-size:11px; padding:7px 8px; border-radius:var(--radius);
+  }
+  .console-form input:focus-visible{outline:1px solid var(--cold);}
+  .console-form button{
+    background:var(--panel-alt); border:1px solid var(--line); color:var(--text-dim);
+    font-family:inherit; font-size:10px; letter-spacing:0.5px; text-transform:uppercase;
+    padding:0 12px; border-radius:var(--radius); cursor:pointer;
+  }
+  .console-form button:hover{border-color:var(--ember); color:var(--ember);}
+
+  .footnote{
+    text-align:center; color:var(--text-faint); font-size:10px; padding:6px 0 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== top bar ===== -->
+  <header class="topbar">
+    <div class="brand">D8X3C <span class="sub">DLD640 &nbsp;·&nbsp; Control Panel</span></div>
+    <div class="status-cluster">
+      <div class="status-item"><span class="dot off" id="linkDot"></span><span id="linkLabel">Connecting…</span></div>
+      <div class="status-item" id="commandSupportItem" hidden>Telemetry <strong id="telemetryAgeVal" style="color:var(--text-dim)">—</strong></div>
+      <div class="clock" id="clock">2026-08-25 00:00:00</div>
+    </div>
+  </header>
+
+  <!-- ===== main ===== -->
+  <div class="main">
+
+    <!-- left column: viewport + remote -->
+    <div class="viewport-wrap">
+      <div class="panel">
+        <div class="panel-head"><span>Status Display</span><span id="paletteTag">White Hot</span></div>
+        <div class="panel-body">
+          <div class="mini-oled">
+            <div class="mini-oled-line header" id="oledHeader">Connecting…</div>
+            <div class="mini-oled-line spot" id="oledSpot">—</div>
+            <div class="mini-oled-line" id="oledLine3">—</div>
+            <div class="mini-oled-line" id="oledLine4">—</div>
+            <div class="mini-oled-line" id="oledLine5">—</div>
+          </div>
+          <button class="macro-btn" id="pollTele" style="width:100%;margin-top:10px;">Refresh now</button>
+          <p class="viewport-note">
+            Mirrors the on-device JMD 1.3" I2C OLED — same five lines, same
+            order, so this panel matches whatever's physically showing on
+            the camera housing. Still no live video feed either way — the
+            640×480×14-bit digital header at 25 fps is unlikely to be
+            practical for the ESP32 to decode and serve over Wi-Fi.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>Key Remote</span><span>F&nbsp;S&nbsp;M&nbsp;C&nbsp;−&nbsp;+</span></div>
+        <div class="panel-body">
+          <div class="keys">
+            <button class="key" data-key="F">F<span class="hint">func</span></button>
+            <button class="key" data-key="S">S<span class="hint">shutter</span></button>
+            <button class="key" data-key="M">M<span class="hint">menu</span></button>
+            <button class="key" data-key="C">C<span class="hint">calibrate</span></button>
+            <button class="key" data-key="-">−<span class="hint">value / nav</span></button>
+            <button class="key" data-key="+">+<span class="hint">value / nav</span></button>
+          </div>
+          <div class="macro-row">
+            <button class="macro-btn" data-macro="unlock">Unlock menu &nbsp;(+ − + − + −)</button>
+            <button class="macro-btn" data-macro="sysmenu">System / Main &nbsp;(+ − M C + −)</button>
+            <button class="macro-btn" data-macro="nuc">Run NUC calibration</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- right column: config menu -->
+    <div class="panel">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="image">Image</button>
+        <button class="tab" data-tab="temp">Temperature</button>
+        <button class="tab" data-tab="comm">Comm</button>
+        <button class="tab" data-tab="alarm">Alarm</button>
+      </div>
+
+      <!-- IMAGE -->
+      <div class="menu" data-panel="image">
+        <div class="menu-row">
+          <span class="menu-num">1</span><span class="menu-label">Gain</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="gain" data-val="161" data-min="0" data-max="254" data-pad="3">161</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">2</span><span class="menu-label">Brightness</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="brightness" data-val="58" data-min="0" data-max="255" data-pad="3">058</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">3</span><span class="menu-label">Enhance</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="enhancement" data-val="23" data-min="0" data-max="255" data-pad="3">023</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">4</span><span class="menu-label">Correction</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="correctionMode" data-type="int" data-cycle="Off,Short,Long" data-idx="1">Short</span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">5</span><span class="menu-label">Zoom</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="zoom" data-type="int" data-cycle="1X,2X,3X,4X" data-cycle-values="1,2,3,4" data-idx="0">1X</span></span>
+        </div>
+        <div class="menu-row palette-row">
+          <span class="menu-num">6</span><span class="menu-label">Palette</span><span class="menu-leader"></span>
+          <span class="menu-value">
+            <span class="value-box" id="paletteBox" data-field="palette" data-type="int" data-cycle="White Hot,Black Hot,Iron Red,Rainbow" data-idx="0">
+              <span class="swatch white-hot" id="paletteSwatch"></span>White Hot
+            </span>
+          </span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">9</span><span class="menu-label">Vertical flip</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="mirrorV" data-type="bool" data-cycle="N,Y" data-idx="0">N</span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">10</span><span class="menu-label">Horizontal flip</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="mirrorH" data-type="bool" data-cycle="N,Y" data-idx="0">N</span></span>
+        </div>
+      </div>
+
+      <!-- TEMPERATURE -->
+      <div class="menu" data-panel="temp" hidden>
+        <div class="menu-row">
+          <span class="menu-num">1</span><span class="menu-label">Emissivity</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="emissivity" data-type="float" data-decimals="2" data-val="0.97" data-step-size="0.01" data-min="0" data-max="1">0.97</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">2</span><span class="menu-label">Revise temperature</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="reviseTempC" data-type="float" data-decimals="1" data-suffix="°C" data-val="0" data-min="-10" data-max="10">0.0°C</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">3</span><span class="menu-label">Revise distance</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="reviseDistanceM" data-type="float" data-decimals="1" data-suffix="m" data-val="2.9" data-step-size="0.1" data-min="0" data-max="50">2.9m</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">4</span><span class="menu-label">Humidity</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="humidityPct" data-type="int" data-suffix="%" data-val="60" data-min="0" data-max="100">60%</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">5</span><span class="menu-label">Ambient temperature</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="ambientTempC" data-type="float" data-decimals="0" data-suffix="°C" data-val="40" data-min="-20" data-max="600">40°C</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">6</span><span class="menu-label">Range gear</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="rangeGear" data-type="int" data-cycle="-20…180°C,100…600°C" data-idx="0">−20…180°C</span></span>
+        </div>
+      </div>
+
+      <!-- COMM -->
+      <div class="menu" data-panel="comm" hidden>
+        <div class="menu-row locked">
+          <span class="lock-icon">🔒</span><span class="menu-label">Baud rate</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box">38400</span></span>
+        </div>
+        <div class="menu-row locked">
+          <span class="lock-icon">🔒</span><span class="menu-label">Address</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box">2</span></span>
+        </div>
+        <div class="menu-row locked">
+          <span class="lock-icon">🔒</span><span class="menu-label">Protocol</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box">Dali</span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">—</span><span class="menu-label" style="color:var(--text-faint)">Read-only in this UI. Changing baud rate or protocol can strand the UART link until the core is re-flashed or the physical button header is used — not exposed here by design.</span>
+        </div>
+      </div>
+
+      <!-- ALARM -->
+      <div class="menu" data-panel="alarm" hidden>
+        <div class="menu-row">
+          <span class="menu-num">1</span><span class="menu-label">Fire threshold</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="fireThreshold" data-type="int" data-val="2100" data-step-size="50" data-min="0" data-max="21000">2100</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">2</span><span class="menu-label">Alarm switch</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-field="alarmEnabled" data-type="bool" data-cycle="Off,On" data-idx="1">On</span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">3</span><span class="menu-label">Alarm mode</span><span class="menu-leader"></span>
+          <span class="menu-value"><span class="value-box" data-cycle="No,Level,Point" data-idx="0">No</span></span>
+        </div>
+        <div class="menu-row">
+          <span class="menu-num">—</span><span class="menu-label" style="color:var(--text-faint)">Alarm mode is UI-only for now — there's no backing field in the firmware's AppState yet.</span>
+        </div>
+      </div>
+
+      <div class="exit-row"><button class="exit-btn" id="exitMenu">Refresh from device</button></div>
+    </div>
+  </div>
+
+  <!-- ===== debug console ===== -->
+  <div class="debug" id="debugPanel">
+    <div class="debug-head" id="debugToggle">
+      <div class="debug-head-left"><span class="caret">▶</span><span>Debug Console</span></div>
+      <span style="font-size:10px;color:var(--text-faint)">TX/RX raw frames — live from GET /debug</span>
+    </div>
+    <div class="debug-body">
+      <div class="console" id="console">
+        <div class="console-line sys">// waiting for connection…</div>
+      </div>
+      <form class="console-form" id="consoleForm">
+        <input id="consoleInput" placeholder="Send raw command, e.g. SPA,3" autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="footnote">ESP32 · DLD640 controller — live, talks to this device's own REST API</div>
+</div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- local UI clock (not the device's clock) ----------
+  function pad(n){return n.toString().padStart(2,'0');}
+  function tick(){
+    const d = new Date();
+    $('clock').textContent =
+      `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ---------- console log helper (renders both live /debug lines and local errors) ----------
+  const consoleEl = $('console');
+  function log(kind, text){
+    const line = document.createElement('div');
+    line.className = 'console-line';
+    const tag = kind === 'tx' ? 'tx' : kind === 'rx' ? 'rx' : 'sys';
+    line.innerHTML = `<span class="${tag}">${text}</span>`;
+    consoleEl.appendChild(line);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  async function api(path, options){
+    const res = await fetch(path, options);
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* no/invalid JSON body */ }
+    if (!res.ok) {
+      const msg = (body && body.error) ? body.error : `HTTP ${res.status}`;
+      throw new Error(msg);
+    }
+    return body;
+  }
+
+  // ---------- link + telemetry status, polled from GET /status ----------
+  const linkDot = $('linkDot');
+  const linkLabel = $('linkLabel');
+  const commandSupportItem = $('commandSupportItem');
+  const telemetryAgeVal = $('telemetryAgeVal');
+  let linkUp = false;
+  let lastStatus = null;
+  let lastConfig = null;
+
+  // Mirrors DISPLAY_LINK_STALE_MS in config.h (3x the default telemetry
+  // poll interval) -- keep these in sync if you change the firmware value.
+  const DISPLAY_STALE_MS = 3000;
+
+  // Same five lines, same order, as display.cpp's StatusDisplay::update().
+  // If you add/reorder a line on one side, update the other to match.
+  function renderMiniDisplay(){
+    if (!lastStatus || !lastConfig) return;
+    const connected = !lastStatus.supportsCommands ||
+      (lastStatus.telemetryAgeMs >= 0 && lastStatus.telemetryAgeMs < DISPLAY_STALE_MS);
+    $('oledHeader').textContent = `D8X3C ${lastStatus.link} ${connected ? 'OK' : 'DOWN'}`;
+    $('oledSpot').textContent = lastStatus.spotTemp || 'no data';
+    $('oledLine3').textContent =
+      `G:${lastConfig.gain} Z:${lastConfig.zoom}x E:${Number(lastConfig.emissivity).toFixed(2)}`;
+    $('oledLine4').textContent =
+      `Range ${lastConfig.rangeGear === 1 ? '100..600C' : '-20..180C'}`;
+    $('oledLine5').textContent = (lastStatus.grayAvg >= 0)
+      ? `Avg${lastStatus.grayAvg} Mn${lastStatus.grayMin} Mx${lastStatus.grayMax}`
+      : 'no telemetry yet';
+  }
+
+  async function refreshStatus(){
+    try {
+      const s = await api('/status');
+      if (!linkUp) log('sys', '// connected');
+      linkUp = true;
+      lastStatus = s;
+      linkDot.className = 'dot' + (s.link === 'I2C' ? ' i2c' : '');
+      linkLabel.textContent = s.link === 'I2C' ? 'I²C · keypad expander' : 'UART · Dali protocol';
+      commandSupportItem.hidden = !s.supportsCommands;
+      if (s.supportsCommands) {
+        telemetryAgeVal.textContent = s.telemetryAgeMs >= 0 ? `${(s.telemetryAgeMs/1000).toFixed(1)}s ago` : 'no data yet';
+      }
+      renderMiniDisplay();
+    } catch (e) {
+      if (linkUp) log('sys', `⚠ lost connection to device (${e.message})`);
+      linkUp = false;
+      lastStatus = null;
+      linkDot.className = 'dot off';
+      linkLabel.textContent = 'Disconnected';
+      commandSupportItem.hidden = true;
+    }
+  }
+  refreshStatus();
+  setInterval(refreshStatus, 1500);
+
+  // ---------- config: load from GET /config, apply to UI, save via POST /config ----------
+  function renderValueBox(box, val){
+    const suffix = box.dataset.suffix || '';
+    if (box.dataset.type === 'float') {
+      const decimals = box.dataset.decimals !== undefined ? Number(box.dataset.decimals) : 1;
+      box.textContent = Number(val).toFixed(decimals) + suffix;
+    } else {
+      const pad = box.dataset.pad ? Number(box.dataset.pad) : 0;
+      box.textContent = String(Math.round(val)).padStart(pad, '0') + suffix;
+    }
+  }
+
+  function renderCycleBox(box, opts, idx){
+    if (box.id === 'paletteBox') {
+      const swatchClass = ['white-hot','black-hot','iron-red','rainbow'][idx] || 'white-hot';
+      box.innerHTML = `<span class="swatch ${swatchClass}"></span>${opts[idx]}`;
+    } else {
+      box.textContent = opts[idx];
+    }
+  }
+
+  function applyConfigToUI(cfg){
+    lastConfig = cfg;
+    document.querySelectorAll('.value-box[data-field]').forEach(box => {
+      const field = box.dataset.field;
+      if (!(field in cfg)) return;
+      const val = cfg[field];
+      if (box.dataset.cycle) {
+        const opts = box.dataset.cycle.split(',');
+        const cycleVals = box.dataset.cycleValues ? box.dataset.cycleValues.split(',') : null;
+        let idx = 0;
+        if (box.dataset.type === 'bool') idx = val ? 1 : 0;
+        else if (cycleVals) { idx = cycleVals.findIndex(v => Number(v) === Number(val)); if (idx < 0) idx = 0; }
+        else { idx = Number(val); if (Number.isNaN(idx) || idx < 0 || idx >= opts.length) idx = 0; }
+        box.dataset.idx = idx;
+        renderCycleBox(box, opts, idx);
+      } else {
+        box.dataset.val = val;
+        renderValueBox(box, val);
+      }
+    });
+
+    const paletteNames = ['White Hot','Black Hot','Iron Red','Rainbow'];
+    $('paletteTag').textContent = paletteNames[cfg.palette] || paletteNames[0];
+    renderMiniDisplay();
+  }
+
+  async function loadConfig(){
+    try {
+      applyConfigToUI(await api('/config'));
+    } catch (e) {
+      log('sys', `⚠ failed to load config (${e.message})`);
+    }
+  }
+  loadConfig();
+
+  async function patchConfig(field, value){
+    try {
+      await api('/config', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({[field]: value})
+      });
+      if (lastConfig) { lastConfig[field] = value; renderMiniDisplay(); }
+    } catch (e) {
+      log('sys', `⚠ failed to save ${field} (${e.message})`);
+    }
+  }
+
+  // ---------- key remote: POST /key ----------
+  async function sendKey(key){
+    try {
+      await api('/key', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({key})
+      });
+    } catch (e) {
+      log('sys', `⚠ key ${key} failed (${e.message})`);
+    }
+  }
+
+  document.querySelectorAll('.key').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.classList.add('pressed');
+      setTimeout(()=>btn.classList.remove('pressed'), 140);
+      sendKey(btn.dataset.key);
+    });
+  });
+
+  // ---------- macros: sequenced key presses ----------
+  // Spacing here is just to be a polite client — the firmware's own shared
+  // queue (DALI_MIN_COMMAND_SPACING_MS) is what actually enforces pacing,
+  // this just avoids firing six HTTP requests in the same instant.
+  const macros = {
+    unlock: ['+','-','+','-','+','-'],
+    sysmenu: ['+','-','M','C','+','-'],
+    nuc: ['C']
+  };
+  document.querySelectorAll('.macro-btn[data-macro]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const seq = macros[btn.dataset.macro];
+      if (!seq) return;
+      log('sys', `// macro: ${btn.textContent.trim()}`);
+      for (const k of seq) {
+        await sendKey(k);
+        await new Promise(r => setTimeout(r, 150));
+      }
+    });
+  });
+
+  // ---------- tabs ----------
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      document.querySelectorAll('.menu[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== target; });
+    });
+  });
+
+  // ---------- steppers: update UI immediately, persist via POST /config ----------
+  document.querySelectorAll('.step-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = btn.parentElement.previousElementSibling;
+      const dir = parseInt(btn.dataset.step, 10);
+      const stepSize = parseFloat(box.dataset.stepSize || '1');
+      let val = parseFloat(box.dataset.val);
+      const min = box.dataset.min !== undefined ? parseFloat(box.dataset.min) : -Infinity;
+      const max = box.dataset.max !== undefined ? parseFloat(box.dataset.max) : Infinity;
+      val = Math.min(max, Math.max(min, +(val + dir*stepSize).toFixed(2)));
+      box.dataset.val = val;
+      renderValueBox(box, val);
+      if (box.dataset.field) {
+        patchConfig(box.dataset.field, box.dataset.type === 'float' ? val : Math.round(val));
+      }
+    });
+  });
+
+  // ---------- cycle values ----------
+  document.querySelectorAll('.value-box[data-cycle]').forEach(box => {
+    box.style.cursor = 'pointer';
+    box.addEventListener('click', () => {
+      const opts = box.dataset.cycle.split(',');
+      let idx = (parseInt(box.dataset.idx,10) + 1) % opts.length;
+      box.dataset.idx = idx;
+      renderCycleBox(box, opts, idx);
+      if (box.id === 'paletteBox') $('paletteTag').textContent = opts[idx];
+
+      if (!box.dataset.field) return; // UI-only control, no backing AppState field yet
+      let value;
+      if (box.dataset.type === 'bool') value = idx === 1;
+      else if (box.dataset.cycleValues) value = Number(box.dataset.cycleValues.split(',')[idx]);
+      else value = idx;
+      patchConfig(box.dataset.field, value);
+    });
+  });
+
+  // ---------- manual refresh buttons ----------
+  $('pollTele').addEventListener('click', refreshStatus);
+  $('exitMenu').addEventListener('click', loadConfig);
+
+  // ---------- debug console: polls GET /debug while open ----------
+  const debugPanel = $('debugPanel');
+  let debugTimer = null;
+  async function refreshDebug(){
+    try {
+      const d = await api('/debug');
+      consoleEl.innerHTML = '';
+      (d.lines || []).forEach(line => {
+        log(line.startsWith('TX ') ? 'tx' : line.startsWith('RX ') ? 'rx' : 'sys', line);
+      });
+    } catch (e) {
+      log('sys', `⚠ debug fetch failed (${e.message})`);
+    }
+  }
+  $('debugToggle').addEventListener('click', () => {
+    debugPanel.classList.toggle('open');
+    if (debugPanel.classList.contains('open')) {
+      refreshDebug();
+      debugTimer = setInterval(refreshDebug, 1000);
+    } else if (debugTimer) {
+      clearInterval(debugTimer);
+      debugTimer = null;
+    }
+  });
+
+  // ---------- raw command console: POST /cmd ----------
+  $('consoleForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('consoleInput');
+    const raw = input.value.trim();
+    if (!raw) return;
+    const [cmd, ...values] = raw.split(',').map(s => s.trim()).filter(s => s.length);
+    try {
+      await api('/cmd', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({cmd: cmd.toUpperCase(), values})
+      });
+    } catch (err) {
+      log('sys', `⚠ ${err.message}`);
+    }
+    input.value = '';
+    if (!debugPanel.classList.contains('open')) {
+      debugPanel.classList.add('open');
+      debugTimer = setInterval(refreshDebug, 1000);
+    }
+    refreshDebug();
+  });
+})();
+</script>
+</body>
+</html>
