@@ -1,0 +1,18 @@
+# Custom partition table for the DLD640 controller on a 16MB ESP32-S3.
+# The board's built-in "app3M_fat9M_16MB" scheme is otherwise identical to
+# this (3MB app + a large data partition), but labels its data partition
+# subtype "fat" -- both the LittleFS upload tool and LittleFS.begin()'s
+# default lookup expect a partition literally named/subtyped "spiffs" (a
+# naming holdover, not an actual filesystem statement -- what's written
+# there is a LittleFS image either way). This table is the same shape,
+# just with that one label fixed.
+#
+# To use: this file must be named exactly "partitions.csv" and sit
+# directly in the sketch folder (next to DLD640Controller.ino). Then in
+# Arduino IDE: Tools -> Partition Scheme -> Custom.
+#
+# Name,      Type,  SubType,  Offset,    Size,      Flags
+nvs,         data,  nvs,      0x9000,    0x5000,
+app0,        app,   factory,  0x10000,   0x300000,
+spiffs,      data,  spiffs,   0x310000,  0xCD0000,
+coredump,    data,  coredump, 0xFE0000,  0x10000,

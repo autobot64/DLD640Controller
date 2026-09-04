@@ -181,23 +181,31 @@ static void handleConfigPost() {
   // command (enhancement, correctionMode, alarmEnabled) still update and
   // persist here, they just never go out over UART. mirrorV/mirrorH share
   // one combined command, sent once at the end if either changed.
+  //
+  // Every numeric value is clamped to its documented range here, not just
+  // in the web UI -- the UI can be bypassed entirely via a raw POST, and
+  // an out-of-range value going out over UART is a worse failure mode
+  // than silently clamping it.
   bool touchedMirror = false;
 
-  if (doc["gain"].is<int>())           { g_state.gain = doc["gain"]; DaliFields::pushField(s_link, g_state, "gain"); }
-  if (doc["brightness"].is<int>())     { g_state.brightness = doc["brightness"]; DaliFields::pushField(s_link, g_state, "brightness"); }
-  if (doc["enhancement"].is<int>())    { g_state.enhancement = doc["enhancement"]; }  // no known command
-  if (doc["correctionMode"].is<int>()) { g_state.correctionMode = doc["correctionMode"]; }  // no known command
-  if (doc["zoom"].is<int>())           { g_state.zoom = doc["zoom"]; DaliFields::pushField(s_link, g_state, "zoom"); }
-  if (doc["palette"].is<int>())        { g_state.palette = doc["palette"]; DaliFields::pushField(s_link, g_state, "palette"); }
+  if (doc["gain"].is<int>())           { g_state.gain = constrain((int)doc["gain"], 0, 254); DaliFields::pushField(s_link, g_state, "gain"); }
+  if (doc["brightness"].is<int>())     { g_state.brightness = constrain((int)doc["brightness"], 0, 255); DaliFields::pushField(s_link, g_state, "brightness"); }
+  if (doc["enhancement"].is<int>())    { g_state.enhancement = constrain((int)doc["enhancement"], 0, 255); }  // no known command
+  if (doc["correctionMode"].is<int>()) { g_state.correctionMode = constrain((int)doc["correctionMode"], 0, 2); }  // no known command
+  if (doc["zoom"].is<int>())           { g_state.zoom = constrain((int)doc["zoom"], 1, 4); DaliFields::pushField(s_link, g_state, "zoom"); }
+  if (doc["palette"].is<int>())        { g_state.palette = constrain((int)doc["palette"], 0, 11); DaliFields::pushField(s_link, g_state, "palette"); }
   if (doc["mirrorV"].is<bool>())       { g_state.mirrorV = doc["mirrorV"]; touchedMirror = true; }
   if (doc["mirrorH"].is<bool>())       { g_state.mirrorH = doc["mirrorH"]; touchedMirror = true; }
-  if (doc["emissivity"].is<float>())   { g_state.emissivity = doc["emissivity"]; DaliFields::pushField(s_link, g_state, "emissivity"); }
-  if (doc["reviseTempC"].is<float>())  { g_state.reviseTempC = doc["reviseTempC"]; DaliFields::pushField(s_link, g_state, "reviseTempC"); }
-  if (doc["reviseDistanceM"].is<float>()) { g_state.reviseDistanceM = doc["reviseDistanceM"]; DaliFields::pushField(s_link, g_state, "reviseDistanceM"); }
-  if (doc["humidityPct"].is<int>())    { g_state.humidityPct = doc["humidityPct"]; DaliFields::pushField(s_link, g_state, "humidityPct"); }
-  if (doc["ambientTempC"].is<float>()) { g_state.ambientTempC = doc["ambientTempC"]; DaliFields::pushField(s_link, g_state, "ambientTempC"); }
-  if (doc["rangeGear"].is<int>())      { g_state.rangeGear = doc["rangeGear"]; DaliFields::pushField(s_link, g_state, "rangeGear"); }
-  if (doc["fireThreshold"].is<int>())  { g_state.fireThreshold = doc["fireThreshold"]; DaliFields::pushField(s_link, g_state, "fireThreshold"); }
+  if (doc["emissivity"].is<float>())   { g_state.emissivity = constrain((float)doc["emissivity"], 0.0f, 1.0f); DaliFields::pushField(s_link, g_state, "emissivity"); }
+  if (doc["reviseTempC"].is<float>())  { g_state.reviseTempC = constrain((float)doc["reviseTempC"], -10.0f, 10.0f); DaliFields::pushField(s_link, g_state, "reviseTempC"); }
+  if (doc["reviseDistanceM"].is<float>()) { g_state.reviseDistanceM = constrain((float)doc["reviseDistanceM"], 0.0f, 50.0f); DaliFields::pushField(s_link, g_state, "reviseDistanceM"); }
+  if (doc["humidityPct"].is<int>())    { g_state.humidityPct = constrain((int)doc["humidityPct"], 0, 100); DaliFields::pushField(s_link, g_state, "humidityPct"); }
+  if (doc["ambientTempC"].is<float>()) { g_state.ambientTempC = constrain((float)doc["ambientTempC"], -20.0f, 600.0f); DaliFields::pushField(s_link, g_state, "ambientTempC"); }
+  if (doc["rangeGear"].is<int>())      { g_state.rangeGear = constrain((int)doc["rangeGear"], 0, 1); DaliFields::pushField(s_link, g_state, "rangeGear"); }
+  // fireThreshold: manual says 0-21000, wiki's SAV table says 0-9999 -- neither
+  // confirmed against hardware (see dali_fields.cpp). Clamping to the wider,
+  // manual-sourced range so this isn't more restrictive than necessary.
+  if (doc["fireThreshold"].is<int>())  { g_state.fireThreshold = constrain((int)doc["fireThreshold"], 0, 21000); DaliFields::pushField(s_link, g_state, "fireThreshold"); }
   if (doc["alarmEnabled"].is<bool>())  { g_state.alarmEnabled = doc["alarmEnabled"]; }  // no known command
 
   if (touchedMirror) DaliFields::pushMirror(s_link, g_state);
@@ -390,7 +398,14 @@ void begin(ICoreLink* link, TelemetryPoller* telemetry) {
   s_link = link;
   s_telemetry = telemetry;
 
-  if (!LittleFS.begin(true)) {
+  // LittleFS.begin() defaults to looking for a partition literally
+  // labeled "spiffs" -- that's a naming holdover, not a filesystem
+  // requirement, but it means the mount fails outright on any partition
+  // scheme whose menu name says "FATFS" (e.g. "16M Flash (3MB APP/9.9MB
+  // FATFS)"), because those schemes label their data partition "ffat"
+  // instead. Try both rather than assuming one.
+  if (!LittleFS.begin(true, "/littlefs", 10, "ffat") &&
+      !LittleFS.begin(true, "/littlefs", 10, "spiffs")) {
     Serial.println("LittleFS mount failed -- did you upload the data/ folder?");
   }
 

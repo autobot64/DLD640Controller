@@ -259,6 +259,12 @@
     font-weight:700;
     border-radius:var(--radius);
   }
+  input.value-box{
+    font-family:inherit; font-size:inherit;
+    appearance:none; -webkit-appearance:none;
+  }
+  input.value-box:focus-visible{outline:1px solid var(--cold);}
+  .unit{color:var(--text-dim); font-weight:500; margin-left:2px;}
   .stepper{
     display:flex; gap:2px;
   }
@@ -282,6 +288,14 @@
   .swatch.black-hot{background:linear-gradient(90deg,#fff,#000);}
   .swatch.iron-red{background:linear-gradient(90deg,#000015,#3a0d63,#a3195b,#e2531e,#f7b733,#fff7c2);}
   .swatch.rainbow{background:linear-gradient(90deg,#000033,#0033cc,#00cc66,#ffee00,#ff6600,#cc0000);}
+  .swatch.fire{background:linear-gradient(90deg,#000,#4a0000,#a3195b,#e2531e,#ffcf3d);}
+  .swatch.amber{background:linear-gradient(90deg,#000,#5c3a00,#c98a00,#ffd77a);}
+  .swatch.lcr-rainbow{background:linear-gradient(90deg,#334455,#557766,#998855,#aa7766,#997788);}
+  .swatch.hcr-rainbow{background:linear-gradient(90deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000);}
+  .swatch.hot-metal{background:linear-gradient(90deg,#000,#800000,#ff4500,#fff);}
+  .swatch.cold-metal{background:linear-gradient(90deg,#000,#002b5c,#0077c9,#a8e6ff);}
+  .swatch.dark-color{background:linear-gradient(90deg,#000,#1a1a1a,#333,#555);}
+  .swatch.step-color{background:linear-gradient(90deg,#000 0%,#000 16%,#0000ff 16%,#0000ff 33%,#00ff00 33%,#00ff00 50%,#ffff00 50%,#ffff00 66%,#ff8800 66%,#ff8800 83%,#ff0000 83%,#ff0000 100%);}
 
   .menu-row.locked .menu-label,.menu-row.locked .value-box{opacity:0.4;}
   .lock-icon{color:var(--warn); font-size:10px;}
@@ -421,7 +435,7 @@
     <!-- left column: viewport + remote -->
     <div class="viewport-wrap">
       <div class="panel">
-        <div class="panel-head"><span>Status Display</span><span id="paletteTag">White Hot</span></div>
+        <div class="panel-head"><span>Status Display</span><span id="paletteTag">Fire</span></div>
         <div class="panel-body">
           <div class="mini-oled">
             <div class="mini-oled-line header" id="oledHeader">Connecting…</div>
@@ -474,15 +488,15 @@
       <div class="menu" data-panel="image">
         <div class="menu-row">
           <span class="menu-num">1</span><span class="menu-label">Gain</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="gain" data-val="161" data-min="0" data-max="254" data-pad="3">161</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="gain" data-type="int" data-min="0" data-max="254" data-pad="3" value="161"><span class="unit"></span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">2</span><span class="menu-label">Brightness</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="brightness" data-val="58" data-min="0" data-max="255" data-pad="3">058</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="brightness" data-type="int" data-min="0" data-max="255" data-pad="3" value="58"><span class="unit"></span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">3</span><span class="menu-label">Enhance</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="enhancement" data-val="23" data-min="0" data-max="255" data-pad="3">023</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="enhancement" data-type="int" data-min="0" data-max="255" data-pad="3" value="23"><span class="unit"></span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">4</span><span class="menu-label">Correction</span><span class="menu-leader"></span>
@@ -495,8 +509,8 @@
         <div class="menu-row palette-row">
           <span class="menu-num">6</span><span class="menu-label">Palette</span><span class="menu-leader"></span>
           <span class="menu-value">
-            <span class="value-box" id="paletteBox" data-field="palette" data-type="int" data-cycle="White Hot,Black Hot,Iron Red,Rainbow" data-idx="0">
-              <span class="swatch white-hot" id="paletteSwatch"></span>White Hot
+            <span class="value-box" id="paletteBox" data-field="palette" data-type="int" data-cycle="Fire,White Hot,Black Hot,Iron Red,Amber,Rainbow,LCR Rainbow,HCR Rainbow,Hot Metal,Cold Metal,Dark Color,Step Color" data-idx="0">
+              <span class="swatch fire" id="paletteSwatch"></span>Fire
             </span>
           </span>
         </div>
@@ -514,23 +528,23 @@
       <div class="menu" data-panel="temp" hidden>
         <div class="menu-row">
           <span class="menu-num">1</span><span class="menu-label">Emissivity</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="emissivity" data-type="float" data-decimals="2" data-val="0.97" data-step-size="0.01" data-min="0" data-max="1">0.97</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="emissivity" data-type="float" data-decimals="2" data-step-size="0.01" data-min="0" data-max="1" value="0.97"><span class="unit"></span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">2</span><span class="menu-label">Revise temperature</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="reviseTempC" data-type="float" data-decimals="1" data-suffix="°C" data-val="0" data-min="-10" data-max="10">0.0°C</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="reviseTempC" data-type="float" data-decimals="1" data-min="-10" data-max="10" value="0.0"><span class="unit">°C</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">3</span><span class="menu-label">Revise distance</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="reviseDistanceM" data-type="float" data-decimals="1" data-suffix="m" data-val="2.9" data-step-size="0.1" data-min="0" data-max="50">2.9m</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="reviseDistanceM" data-type="float" data-decimals="1" data-step-size="0.1" data-min="0" data-max="50" value="2.9"><span class="unit">m</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">4</span><span class="menu-label">Humidity</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="humidityPct" data-type="int" data-suffix="%" data-val="60" data-min="0" data-max="100">60%</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="humidityPct" data-type="int" data-min="0" data-max="100" value="60"><span class="unit">%</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">5</span><span class="menu-label">Ambient temperature</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="ambientTempC" data-type="float" data-decimals="0" data-suffix="°C" data-val="40" data-min="-20" data-max="600">40°C</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="ambientTempC" data-type="float" data-decimals="0" data-min="-20" data-max="600" value="40"><span class="unit">°C</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">6</span><span class="menu-label">Range gear</span><span class="menu-leader"></span>
@@ -561,7 +575,7 @@
       <div class="menu" data-panel="alarm" hidden>
         <div class="menu-row">
           <span class="menu-num">1</span><span class="menu-label">Fire threshold</span><span class="menu-leader"></span>
-          <span class="menu-value"><span class="value-box" data-field="fireThreshold" data-type="int" data-val="2100" data-step-size="50" data-min="0" data-max="21000">2100</span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
+          <span class="menu-value"><input class="value-box" data-field="fireThreshold" data-type="int" data-step-size="50" data-min="0" data-max="21000" value="2100"><span class="unit"></span><span class="stepper"><button class="step-btn" data-step="-1">−</button><button class="step-btn" data-step="1">+</button></span></span>
         </div>
         <div class="menu-row">
           <span class="menu-num">2</span><span class="menu-label">Alarm switch</span><span class="menu-leader"></span>
@@ -743,20 +757,30 @@
   setInterval(refreshStatus, 1500);
 
   // ---------- config: load from GET /config, apply to UI, save via POST /config ----------
+  function clampValue(box, raw){
+    let val = parseFloat(raw);
+    if (Number.isNaN(val)) val = parseFloat(box.dataset.lastGood || '0');
+    const min = box.dataset.min !== undefined ? parseFloat(box.dataset.min) : -Infinity;
+    const max = box.dataset.max !== undefined ? parseFloat(box.dataset.max) : Infinity;
+    val = Math.min(max, Math.max(min, val));
+    if (box.dataset.type !== 'float') val = Math.round(val);
+    return val;
+  }
+
   function renderValueBox(box, val){
-    const suffix = box.dataset.suffix || '';
     if (box.dataset.type === 'float') {
       const decimals = box.dataset.decimals !== undefined ? Number(box.dataset.decimals) : 1;
-      box.textContent = Number(val).toFixed(decimals) + suffix;
+      box.value = Number(val).toFixed(decimals);
     } else {
       const pad = box.dataset.pad ? Number(box.dataset.pad) : 0;
-      box.textContent = String(Math.round(val)).padStart(pad, '0') + suffix;
+      box.value = String(Math.round(val)).padStart(pad, '0');
     }
+    box.dataset.lastGood = box.value;
   }
 
   function renderCycleBox(box, opts, idx){
     if (box.id === 'paletteBox') {
-      const swatchClass = ['white-hot','black-hot','iron-red','rainbow'][idx] || 'white-hot';
+      const swatchClass = ['fire','white-hot','black-hot','iron-red','amber','rainbow','lcr-rainbow','hcr-rainbow','hot-metal','cold-metal','dark-color','step-color'][idx] || 'fire';
       box.innerHTML = `<span class="swatch ${swatchClass}"></span>${opts[idx]}`;
     } else {
       box.textContent = opts[idx];
@@ -779,12 +803,11 @@
         box.dataset.idx = idx;
         renderCycleBox(box, opts, idx);
       } else {
-        box.dataset.val = val;
         renderValueBox(box, val);
       }
     });
 
-    const paletteNames = ['White Hot','Black Hot','Iron Red','Rainbow'];
+    const paletteNames = ['Fire','White Hot','Black Hot','Iron Red','Amber','Rainbow','LCR Rainbow','HCR Rainbow','Hot Metal','Cold Metal','Dark Color','Step Color'];
     $('paletteTag').textContent = paletteNames[cfg.palette] || paletteNames[0];
     renderMiniDisplay();
   }
@@ -848,7 +871,7 @@
       log('sys', `// macro: ${btn.textContent.trim()}`);
       for (const k of seq) {
         await sendKey(k);
-        await new Promise(r => setTimeout(r, 150));
+        await new Promise(r => setTimeout(r, 350));
       }
     });
   });
@@ -866,18 +889,23 @@
   // ---------- steppers: update UI immediately, persist via POST /config ----------
   document.querySelectorAll('.step-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const box = btn.parentElement.previousElementSibling;
+      const box = btn.closest('.menu-value').querySelector('.value-box');
       const dir = parseInt(btn.dataset.step, 10);
       const stepSize = parseFloat(box.dataset.stepSize || '1');
-      let val = parseFloat(box.dataset.val);
-      const min = box.dataset.min !== undefined ? parseFloat(box.dataset.min) : -Infinity;
-      const max = box.dataset.max !== undefined ? parseFloat(box.dataset.max) : Infinity;
-      val = Math.min(max, Math.max(min, +(val + dir*stepSize).toFixed(2)));
-      box.dataset.val = val;
+      const val = clampValue(box, parseFloat(box.value) + dir * stepSize);
       renderValueBox(box, val);
-      if (box.dataset.field) {
-        patchConfig(box.dataset.field, box.dataset.type === 'float' ? val : Math.round(val));
-      }
+      if (box.dataset.field) patchConfig(box.dataset.field, val);
+    });
+  });
+
+  // ---------- manual text entry: sanity-checked (clamped) before it's ever sent ----------
+  document.querySelectorAll('input.value-box[data-field]').forEach(box => {
+    box.addEventListener('focus', () => box.select());
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
+    box.addEventListener('blur', () => {
+      const val = clampValue(box, box.value);
+      renderValueBox(box, val);
+      patchConfig(box.dataset.field, val);
     });
   });
 

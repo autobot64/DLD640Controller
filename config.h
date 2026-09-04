@@ -26,7 +26,7 @@
 // version only paced the telemetry timer and let key presses / macros
 // jump the queue, so frames could still land back-to-back faster than the
 // core could digest them. Now every send goes through the same queue.
-#define DALI_MIN_COMMAND_SPACING_MS 120UL
+#define DALI_MIN_COMMAND_SPACING_MS 250UL
 
 // How often the telemetry poller enqueues its round-robin status
 // requests (GTV / QYA / QYI / QYM). The core's actual command turnaround
