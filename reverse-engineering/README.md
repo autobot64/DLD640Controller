@@ -97,13 +97,52 @@ bootcmd=nand read 0x82000000 100000 400000; bootm 0x82000000
 - SoC: Hi3519V101 (`/ko/hi3519v101_*.ko`). BusyBox userland. App under `/app`: modules for RTSP, ONVIF, web UI,
   SQLite event log, a DALI server (`daliServer`, `dali.cfg`), GUI, plus `libface_module.so` and `libbif_interface.so`.
 
-### Sunrise AI chip
+### Sunrise AI chip: how Linux uses it
 
-- Attached to the Hi3519 over SPI (`app.sh` sets `SPI_NUM=1`, runs `run_sunrise`, then `/update/sunrise.sh` if present).
-- `libbif_interface.so` ("BIF") exposes SPI register and DDR read/write, `bif_load_model`, and result getters for
-  skeleton, feature and track. So the host loads the model or firmware into the Sunrise chip at runtime.
-- **Not found yet:** the actual Sunrise firmware/model blob. `/update` is not in the image, so it may only exist inside
-  upgrade packages. Candidates to inspect: `/app/ware_param.bin`, `/app/table.bin`, `/app/dlv_*.bin`, `/app/hw-ips`.
+Static analysis only (strings and symbols); nothing was run on hardware.
+
+**Bring-up** (`/app/app.sh`, `run_sunrise`):
+1. Power on via GPIO (`gpio write 12 6 1`), then pulse reset on GPIO group 3 pin 2 (low 1 s, high 1 s).
+2. `insmod /ko/extdrv/bif.ko` with `bif_spi_bus_num=1 bif_spi_csn=0`, IRQ on GPIO 13.6, reset on GPIO 3.2.
+   `bif.ko` ("pangu" BIF driver, `bif_hi_spidev.c` / `bif_core.c`) is a SPI master driver for the chip. It adds an
+   IRQ handler, reset helpers and a **netlink** socket to userspace.
+3. `himm 0x1100d200 0x01000000` (pinmux/GPIO register poke), then `/update/sunrise.sh` if present (it is not).
+
+**Userspace stack**
+- `libbif_interface.so`: SPI transport (`SPI_TransmitReceive`, register and DDR read/write on the Sunrise side:
+  `BIF_indirect_*`, `BIF_introduce_*`, `read/write_pangu_ddr`, `transfer_file2ddr`), plus `bif_video_*`
+  (init, config, start, stop, get_cap, get_version, vision_critical_cfg) and result getters
+  (`bif_vision_get_skel_result`, `..._feature_result`, `..._track_result`).
+- `libface_module.so`: thin wrapper (`face_module_create/config/start/stop/get_cap/set_cb/send_pic_data/
+  notify_recogn_success`). The capability list ("sunrise fw no support face track / pose / age / sex / 3d-pose /
+  occlusion / landmark / clarity / faceliving / snap / feature / head track") shows what the firmware can do.
+- `/app/modules/hisi.so` (`sunrise_init` / `sunrise_deinit` / `sunrise_para_get` / `sunrise_para_update`) drives it.
+  It logs `firmware=%s, model=%s, sdk=%s`, creates the face module, reads capabilities, configures and starts it.
+  Callback `sunrise_smart_callback` gets track/snap/feature results, which feed `face_detect_loop`,
+  `face_temp_update` and `ir_draw_face_with_temp`. Faces from the visible camera are matched to the IR image and the
+  thermal temperature of the face region is taken. Results go to the event module as `FACE_DETECT` and are drawn
+  as overlays.
+- `libware_module.so`: face "warehouse" (SQLite `warehouse.db`, `ware_param.bin`, record add/delete, match
+  threshold). It is the local face library and is part of the Hobot (Horizon) SDK; it is not Sunrise firmware.
+- Config: `dali.cfg` `[FACE_AI]` (`FeatureEnable`, `TrackWidth/Height`, `Yaw`) and `[CUSTOM] FACE_DETECT = No`
+  (face detect is disabled in the shipped config; `CLIENT_MT = Yes` also makes the code ignore face detect).
+
+**Where the Sunrise firmware comes from**
+- It is not in the NAND rootfs. The host never boots the chip from the rootfs; the chip is flashed by the host in a
+  separate **AI update** step and then keeps the firmware itself (the chip's own flash).
+- Web CGI `cgi-bin/data` has `update_firmware` and `update_face_table`; the face upload must be named `*.bin` and is
+  saved as `/tmp/face.bin`. `hisi.so:sunrise_face_fw_update` then runs `update_init`, `update_setup` and
+  `update_process` from `libupdate_module.so`, with progress printed as `AI Update: [n%]`. It writes `/tmp/bootinfo.json`
+  and finally `touch /tmp/ai_fw_update_finish`.
+- `libupdate_module.so` reads `bootinfo.json` which lists parts: `part_uboot`, `part_nuttx`, `part_vtest`,
+  `part_model`, `part_other`. It sends each over BIF (`package_send_file`, writes to Sunrise DDR addresses, then the
+  CP, the on-chip ARM core, acknowledges). So the Sunrise firmware looks like a **NuttX** RTOS with its own U-Boot
+  and a model partition, shipped as a `face.bin` package that is not part of this dump.
+- `sunrise_face_table_update` is a separate path and loads a face table (`face_table_load_by_file`).
+
+**Not found:** a `face.bin` / Sunrise firmware package. The next places to look are the vendor firmware download
+for the camera (`DM60.FIR` is the main upgrade name), an SD card update, and a read of the Sunrise board's own flash
+if it has one (this needs the part marking from the daughterboard photos).
 
 ## Backpack unit dumps (not decoded in depth)
 
@@ -122,6 +161,6 @@ FM640-P photos. If one exists it is probably on the backpack-unit side with its 
 
 ## Open items
 
-- Locate the Sunrise firmware/model blob.
+- Obtain `face.bin` (Sunrise firmware package) from a vendor update, or dump the Sunrise board flash.
 - Extract the JFFS2 partition of the backpack 256 image and look at the 128 image's LZMA blobs.
 - Identify the FPGA (if any) and where its bitstream lives.
