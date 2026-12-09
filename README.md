@@ -203,3 +203,7 @@ retry.
 | `app_state.h/.cpp` | Config fields persisted to NVS |
 | `web_server.h/.cpp` | HTTP routes + LittleFS static serving |
 | `data/index.html` | Web UI — fully wired to the live API |
+
+## Camera firmware reverse-engineering
+
+Notes, dumps and tools for the thermal camera units themselves (FM640-P NAND decode, backpack unit flash images) live in [`reverse-engineering/`](reverse-engineering/README.md).

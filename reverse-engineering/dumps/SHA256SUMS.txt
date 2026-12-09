@@ -1,0 +1,4 @@
+446ee4bfe8a060429a97b313acf9f3090be0b2e26e2b21d481efb65eda79bfce  fm640p_nand_raw_2112.bin  (138412032 bytes, stored as fm640p_nand_raw_2112.bin.xz)
+21eb388c1bd64831461ac70e0d5ec45c9244bf2cdf0d98c1240da1b2e97891a5  fm640p_nand_data_128MiB.bin  (134217728 bytes, stored as fm640p_nand_data_128MiB.bin.xz)
+6713c6572c4c5ff6c5f8541c7cc4287b5fee10c3d21e8df03b5e5f2e693335a1  backpack_128thermalcam.bin  (16777216 bytes, stored as backpack_128thermalcam.bin.xz)
+0f7fd788f622b5c1a35b931fd2ea7defd8c40b65c52b75820d7a19f710b67104  backpack_256thermalcam.bin  (33554432 bytes, stored as backpack_256thermalcam.bin.xz)
