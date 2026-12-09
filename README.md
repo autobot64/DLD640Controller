@@ -207,3 +207,5 @@ retry.
 ## Camera firmware reverse-engineering
 
 Notes, dumps and tools for the thermal camera units themselves (FM640-P NAND decode, backpack unit flash images) live in [`reverse-engineering/`](reverse-engineering/README.md).
+
+The serial command protocol seen in the camera firmware is in [`reverse-engineering/PROTOCOL.md`](reverse-engineering/PROTOCOL.md).

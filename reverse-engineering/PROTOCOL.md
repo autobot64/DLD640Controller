@@ -1,0 +1,214 @@
+# Dali core serial protocol, from the camera firmware
+
+What the two firmware images say about the command protocol between the camera's Linux
+host and the Dali thermal core (D8X3 / DLD640). It extends the RECESSIM wiki table that
+`dali_protocol.cpp` and `dali_fields.cpp` are built on.
+
+Evidence levels used below:
+
+- **Confirmed** means read directly from disassembly or from the config files.
+- **Inferred** means deduced from names or adjacent strings.
+- **Unknown** means the command name exists but nothing says what it does.
+
+Sources: `/app/modules/dm60com.so` ("DM60SerialCommunication V0.0.02", host side of the
+protocol), `/app/dali.cfg`, `/app/modules/device.so`, `/app/modules/hisi.so`, and the
+core's own 16 MiB flash (see [core flash](#the-cores-own-flash-image)). Two firmware
+families were compared:
+
+| Image | `version.cfg` | Core link in `dali.cfg` |
+|---|---|---|
+| FM640-P NAND (rootfs extracted) | model `DM60-W3`, sw `V1.01.04-R2_200826` | `[UART2]` `/dev/ttyAMA2`, **38400** baud, enabled |
+| Backpack 256 image (JFFS2 at `0x400000`, extracted) | model `D8X3NT`, sw `V1.01.03_200303` | `[UART1]` `/dev/ttyAMA1` **9600** (used by `IPCCOM`); `[UART2]` 38400 is `ENABLE = NO`, so on this build `dm60com` is probably not the active core link |
+
+Both ship the same `dm60com.so` command set; the backpack build has 32 extra commands (see below).
+The repo's `DALI_UART_BAUD 38400` matches the FM640-P config.
+
+## Framing (confirmed, `DM60MakePacket`)
+
+```
+0x02  LEN_LO  LEN_HI  payload...  SUM8  0x03
+```
+
+- `LEN` is the payload length, little-endian 16 bit.
+- `SUM8` is the sum of the payload bytes, truncated to 8 bits. The sum covers only the payload, not STX/LEN.
+- The payload is ASCII: a 3-letter command, then `,` separated fields, with a trailing comma
+  (`sprintf("%s,")` followed by `"%d,"` per argument, in `dm60com_send_cmd`).
+- The parser reports `DALI_STX error [%02X]` / `DALI_ETX` on bad framing, so the receive side
+  also checks the 0x02/0x03 delimiters.
+
+This matches `DaliProtocol::buildFrame` in the repo exactly.
+
+Serial settings: `dm60com` reads `BAUDRATE` from `[UART2]` of `dali.cfg`. If the value is not a
+valid rate it logs `baudrate[%d] is wrong, set to 115200` and falls back to 115200. It also has a
+`try baudrate[%d]` loop while checking status (`DM60COM_GET_STATUS`), so the host can probe the
+rate. Which rates it tries was not decoded.
+
+### Reply and special payload shapes
+
+| Pattern | Meaning |
+|---|---|
+| `CMD,v1,v2,...,` | Normal request/response; the reply echoes the command name (as the repo already relies on). |
+| `%.3s,E,` | Error reply: the 3-letter command, then `E`. Built by the host in `dm60com_proc_loop` for failed requests (inferred). |
+| `... ,S,0,` | Used by `MTC`, `TTH`, `UFP`, `UFD`, `MTG`: `S` looks like "set" and `0` like an index. |
+| `... ,U,...` | Used by `BAB`, `MTC` replies, `U,%d,%d,`: the code checks "cmd=%c ... need be 'U'", so `U` marks a reply/update frame. Inferred. |
+
+## Command inventory
+
+Names are the 3-letter strings found in `dm60com.so` (70 in the FM640-P build, 101 in the
+backpack build). "Cfg key" is the `dali.cfg` entry the host keeps in sync with that command
+(confirmed from the string adjacent to the command in the send path, or from
+`dm60com_para_sync_update(cmd, key)` calls on the receive path).
+
+### Imaging, confirmed against `dali.cfg`
+
+Only commands whose 3-letter string exists in `dm60com.so` are listed. The host does not
+send every Get/Set pair the RECESSIM wiki lists: for example `GCO`, `GBR`, `GMR`, `SZM`, `GZM`,
+`SPA`, `GPA` do **not** occur in either firmware's host library. The core may still accept them;
+this firmware just never sends them.
+
+| Set | Get (if the host sends it) | Cfg key (section) | Notes |
+|---|---|---|---|
+| `SCO` | none seen | `GAIN` (DEVICE), range 0-100 | in the repo already |
+| `IBR` | none seen | `BRIGHTNESS` (DEVICE), range 0-100 | in the repo already |
+| `SEH` | none seen | `ENHANCE` (DEVICE), 0-255 | the repo marks "enhancement" as unmapped; this is the likely command |
+| `SEM` | `GEM` | `FPara100` (DMCONFIG), emissivity x100 | in the repo already |
+| `SRT` | `GRT` | `ReviseTemp100` (DMCONFIG) | `GRT` replies are synced into this key |
+| `SRD` | `GRD` | `AimDistance` (DMCONFIG) | `GRD` replies are synced |
+| `SHD` | `GHD` | `AimHimidity` (DMCONFIG) | `GHD` replies are synced |
+| `SET` | `GET` | `SurroundTemp` (DMCONFIG) | ambient temperature, synced |
+| `STD` | `GTD` | `MeasureTempClass` (DMCONFIG) | range gear, synced |
+| `SMR` | none seen | `Mirror` / `Flip` (DEVICE) | `dm60com_set_mirror`, logged as `COM, cmd=SMR,%d` |
+| `HTH` | none seen | `HTH` (DEVICE), 0-100, and `DMCOLORRULE.RuleId` | colour-rule / threshold setting; exact meaning inferred |
+| `SVA` | none seen | `ImageMode` (`Auto` / `Manual`) | inferred from the strings around it |
+
+### Other commands seen in the host code
+
+Meaning is *inferred* from the config key or format string nearby; the argument layout was
+not fully decoded.
+
+| Command | What it likely does |
+|---|---|
+| `GTV` | Telemetry request. The host sends `GTV,1,` plus enable flags, and also the literal `GTV,1,3,10,`. The reply is printed as `[GTV]: %02X %02X ...`. The repo already polls this. |
+| `QYA` `QYI` `QYM` | Max / min / average temperature queries. The host log lines read `max=%d`, `min=%d`, `avg=%d`. |
+| `STV` | Companion to `GTV`; sent right after `dm60com_send_gtv` has built a `GTV` packet. |
+| `KBD,%c` | Key press (`+ - F M C S`...). In the repo already. |
+| `SDT,YYYY-MM-DD hh:mm:ss,` | Set date and time (`%04d-%02d-%02d %02d:%02d:%02d`). |
+| `IPP,a.b.c.d,mask,gw,dns,9989,9998,` | Network settings pushed to the core: IP, netmask, gateway, DNS (each `%03d.%03d.%03d.%03d`), then ports 9989 and 9998. Defaults in the code: 192.168.1.102, 255.255.255.0, 192.168.1.1, 192.168.0.1. |
+| `MAC,xx:xx:xx:xx:xx:xx` | Set MAC address (default `00:60:A9:10:00:01`). |
+| `SSP` | General "set parameter" command, selector given by the arguments. The host calls it for alarm colour, alarm enable and alarm temperature per `DMPOINT%d`, `ISOTHERM%d`, `AreaType`, `TempDisplay`, image mode (`Auto`/`Manual`) and the language (`Ch`) in `SYSTEM`. Log lines: `ALARMCOLOR packet:%d,%d,%d`, `ALARMENABLE packet:%d,%d,%d`, `ALARMTEMP packet:%d,%d,%d`. |
+| `SMP` | Measurement object (point, line, area) geometry, from `DMPOINT%d`/`DMLINE0`/`DMAREA%d` (`StartX/StartY/EndX/EndY/AnchorX/AnchorY`, `LineType` `Hori/Vert/Slash`, `Mode` `High/Low/Avg`). |
+| `STS` | Temperature display on/off (`TempDisplay`). |
+| `SCP` `CCP` | `SCP,%d,` sets a preset; `CCP` calls a preset (`DMCPRESET%d` with `Pos`). |
+| `SAG` | Unknown; sent on message `0xb20094`. |
+| `SVL` `SVU` `SVD` | Unknown; they sit next to the image-mode handling (`SVA`). |
+| `SNU` `GNU` | Probably shutter / NUC (the `Shutter` key is handled just before `SNU`). `GNU` is read back during status sync. |
+| `BPT` `GMM` `GTT` `GSS` `GCS` `GFV` `GFZ` `GSI` `GSP` | Status and measurement queries: bad-point table, gray info (`GCS`, `GrayInfo`), freeze status (`GFZ`, `FRZ`, `LIV`), `GFV` returns a gray value (log: `GFV, gray=%d`), `GSP,21` / `GSI,1` system parameter and info. |
+| `SPF` `APF` `CAL` `SWP` `SSM` `SDC` `STT` `MEH` `YTC` `MTC` `MTD` `MTG` `TTH` `UFD` `UFP` `BAB` `HTH` `MSV` `DNS` | Calibration, update and misc. Names only; arguments partly visible (`MTC,S,0,`, `TTH,S,0,`, `UFP,S,0,%d,`, `UFD,S,0,%d,`, `BAB,U,`, `MTG,S,`). |
+
+### Commands only in the backpack (D8X3NT) build
+
+`AVS` (start/stop, logged as `AVS start` / `AVS stop`), `SMS` `GMS`, `SCP` `GCP`,
+`SCT` `GCT`, `SCE` `GCE`, `SCB` `GCB`, `SLR` `GLR`, `SLG` `GLG`, `SMV` `GMV`,
+`CBT` `CBS` `CBD`, `LRE` `LRS` `LRD`, `GAB` `GAR`, `GPT` `PTS`, `GRP` `SRP`,
+`DRC`, `SCX` `SCY` (take `+1` or `-1`). The `LR*` group is probably laser range finder
+control, `SCX/SCY` moves a cursor, and the rest looks like pointing, GPS and compass data. This build
+also handles the same unit's laser, motor focus and GPS in `device.so`. Treat all of these as
+**unknown** until tested on a D8X3NT.
+
+### Host-internal message IDs
+
+`dm60com_send_loop` is a `switch` over internal message IDs `0x00b2xxxx` and `0x0081xxxx` sent by
+the web UI, GUI and ONVIF modules. Examples from `tools/dm60_cases.py`:
+
+| ID | Command | ID | Command |
+|---|---|---|---|
+| `0xb20097` | `SCO` (gain) | `0xb20099` | `SEH` (enhance) |
+| `0xb20013` / `0x810017` | `SRD` | `0xb20014` | `SHD` |
+| `0xb20033` | `SEM` | `0xb20072` | `STS` |
+| `0xb20117` | `SCP` | `0xb20094` | `SAG` |
+| `0xb2010f` / `0xb20110` | `SVL` / `SVU` | `0xb20114` | `LIV` |
+| `0xb2030f` | `GTT` | `0xb20081` | `BPT` |
+| `0xb20082` | `GMM` | `0xb2030d` | `MTC` |
+| `0xb2030b` | `YTC` | `0xb20106` | `SPF` |
+| `0xb2009c` / `0xb20310` | `TTH` | `0xb2031a` | `BAB` |
+| `0xb20302` / `0xb20304` | `UFP` | `0xb20308` | `MEH/SDT` group (bulk sync of `GTD GET GEM GRT`) |
+
+## What the core does with a command
+
+The core's own firmware (see below) also prints these reply formats, which tells us the
+shape of its answers:
+
+```
+ABS,%d,                 ATP,%d,%d,%d,          BPM,0,  BPM,1,
+AGP,%d,%d,%d,%d,%d,     PWI,0,  PWI,1,         AVS,0,  AVS,1,
+```
+
+The core also knows three serial **protocols** selectable in its menu: `Pelco-D`, `Pelco-P` and `Dali`,
+plus presets `DL8XX`, `HM`, `MJ32`, `803`, `MJ54` (probably other host families).
+
+## The visible camera
+
+There is **no serial protocol for the visible camera**. In this design the visible-light sensor
+is wired straight to the HiSilicon Hi3519V101 and is driven through the vendor SDK:
+
+- Sensor driver modules and register tables for IMX415, IMX290, IMX274 and others are inside
+  `hisi.so`; the sensor is configured over the SoC's I2C or SPI, not over the core UART.
+- Everything the user can set is in `dali.cfg` `[CCD]`: `WDR`, `Compensation`, `Bright`,
+  `Contrast`, `Saturation`, `Hue`. These go to the ISP through the HiSilicon MPI calls (`HI_MPI_ISP_*`).
+- Video comes out as H.264/H.265 streams (`[VENC0]` 640x480 25 fps CBR, `[VENC1]` 1920x1080 5 fps VBR).
+- Fusion with the thermal image is done on the SoC (`[AJUST]` holds the IR/visible alignment points
+  `IPCPos1X..DMPos2Y`, and `[FACE_AI]` the Sunrise-based face tracking).
+
+So there are no Dali commands to port for the visible camera; they would be ISP register or
+MPI calls on the Hi3519, outside what this ESP32 controller can reach.
+
+Two other control paths exist on the same host:
+
+- **SD16 / DM10 path**, in `device.so`: another IR module family is selectable with `[SD16] ENABLE`.
+  It uses a binary protocol with `0xAA 0x55` markers and a CCITT-16 CRC (`ccitt16`, `make_packet`,
+  `cmd_dtx`, `cmd_update` with `/tmp/DM10_APP.BIN`, `DetectorParam.bin`, `DeadPixels.bin`,
+  `lut1.bin`, `lut2.bin`, `CalibrationTem.bin`). When it is enabled, `dm60com` logs
+  `Current IR is SD16 !!!` and skips Dali commands. It is a different thermal core, so none of the Dali
+  commands apply to it.
+- **Raw thermal frames**: `hisi.so` reads a frame stream over SPI (`SPI_FRAME_HEADER`, `spi_ir_start`,
+  `spi_recv_loop`) or a parallel VI port (`[IPCAMERA]` 640x480, raw 50 fps, temperature 25 fps).
+  The frame format was not decoded.
+
+## The core's own flash image
+
+`backpack/128thermalcam.bin` (16 MiB) is the Dali core's SPI configuration flash, not backpack Linux.
+A walk of the image (file offsets):
+
+| Offset | Content |
+|---|---|
+| `0x000000`-`0x07ffdf` | FPGA configuration bitstream: starts with 32 bytes of `0xFF`, then high-entropy data with the repeated 4-byte patterns typical of a Cyclone III/IV image, and a zero tail. The bitstream is about 4 Mbit (EP3C16 / EP4CE15 class; not verified, the part marking is still needed). |
+| `0x07ffe0`-`0x166xxx` | **Nios II** software for the soft CPU inside the FPGA. Instruction words sit at byte offset 1 mod 4. Opcode histogram at that alignment: `0x3a` (R-type) 20 %, `0x04` addi 18 %, `0x17` ldw 14 %, `0x15` stw 9 %. |
+| `0x10ed00`-`0x111000` | Read-only data of that software: Altera HAL (`/dev/epcs_controller`, `/dev/jtag_uart`, `/dev/uart`, `/mnt/host`), **uC/OS-II** (`uC/OS-II Idle`, `uC/OS-II Stat`), `ID_*` OSD resource names, `FPA:DLD640`, `FPA:DLD641`, `FPA:DLD384`, `FPA:DLD384-6`, `FPA:DLC384`, `Prj:D843/D843T/D843C`, `Soft:v2.01.01`, `Logic:v%d.%02d.%02d`, `ImgLib:v..`, `MTLib:v..`. |
+| `0x156000`-`0x166400` | OSD menu strings (gain, enhance, alarm, vtemp, avoid-burn...) and `ID_*` menu tokens. |
+| `0x166400`-`0x1fffff` | `0xFF` (erased). |
+| `0x200000` | Table block (headers like `02 00 f5 1b a8 00 01 00`), probably gain/NUC tables. |
+| `0x280000`-`0x310000` | 16-bit LUT tables (values around `0x1a00`-`0x1d00`), probably detector calibration. |
+| `0x4c0000`-`0x550000`, `0x580000`-`0x610000` | Two identical 16-bit table sets (second copy at +`0xC0000`), probably temperature/gray conversion. |
+| `0x740000`, `0x800000`, `0x8c0000` | `GUIX` font/glyph resource blocks. |
+| `0x7c0000`, `0x880000`, `0x940000` | UTF-8 text resource blocks (`ID_TEXT_BEGIN=BEGIN` ...), the language strings. |
+| `0xe80000` | Small config record. |
+| `0xec0000` | 1-bit BMP (64x60). |
+| `0xf40000` | `3DTM` block: float temperature-measurement calibration data. |
+| `0xf80000` | `BPRP` block: bad-pixel table, with the detector name `DLD640 P2013B-18`. |
+| `0xfcb01f` | last non-`0xFF` byte. |
+
+So the core is an FPGA with an embedded Nios II / uC/OS-II controller, and it is the Nios code
+that parses the `STX LEN payload SUM ETX` frames. The command strings (`SCO`, `GCO`, ...) are not
+present as text in the Nios binary, so the parser compares characters in code. That means the core-side
+command table could only be recovered with a Nios II disassembler or decompiler.
+
+### FPGA tooling
+
+- **Bitstream to netlist** for Cyclone III/IV: no open-source tool does this. Yosys/nextpnr support
+  iCE40, ECP5, Gowin and Xilinx 7-series (through prjxray), and `Mistral` covers **Cyclone V** only.
+  The bitstream format of Cyclone III/IV is undocumented. What can be done is carving out the data
+  (memory init contents, the Nios II program) and re-deriving behaviour from the software.
+- **Nios II software** is the practical target. Ghidra has a Nios II processor module and would give a real
+  decompilation of the command parser. It was not installed on this machine, so only a small
+  hand-written disassembly was done (enough to confirm the instruction set and the load address
+  `va = file_offset + 0x0FF8011B`, i.e. code linked at about `0x10000000`).

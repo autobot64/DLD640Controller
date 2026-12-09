@@ -26,6 +26,10 @@ reverse-engineering/
   tools/
     nand_decode.py      verify/correct BCH ECC and de-interleave a raw FM640-P NAND dump
     yaffs_extract.py    extract the YAFFS2 rootfs
+    jffs2_extract.py    extract the little-endian JFFS2 on the backpack 256 image (offset 0x400000)
+    armdis.py           ARM function disassembler for the camera's .so files (resolves strings and PLT calls)
+    dm60_cases.py       trace the message-id switch inside dm60com.so
+  PROTOCOL.md           Dali core serial protocol as used by the camera firmware, the core's flash map
 ```
 
 Decompress with `xz -d`, or `python -c "import lzma,sys; ..."`.
@@ -144,23 +148,31 @@ Static analysis only (strings and symbols); nothing was run on hardware.
 for the camera (`DM60.FIR` is the main upgrade name), an SD card update, and a read of the Sunrise board's own flash
 if it has one (this needs the part marking from the daughterboard photos).
 
-## Backpack unit dumps (not decoded in depth)
+## Backpack unit dumps
 
-- `backpack_256thermalcam.bin` (32 MiB): starts with an ARM vector table (`1a0400ea 14f09fe5 ...`), a U-Boot image
-  header at `0x100000`, and ~1,300 JFFS2 node headers starting at `0x40000c`, so probably JFFS2 from `0x400000`.
-  Not extracted yet (needs `jefferson` or a Linux mount).
-- `backpack_128thermalcam.bin` (16 MiB): about three quarters erased (`0xFF`); no filesystem signature found.
+- `backpack_256thermalcam.bin` (32 MiB): ARM vector table at 0, a U-Boot image header at `0x100000` (Linux 3.4.35),
+  and a **little-endian JFFS2** at `0x400000`. `tools/jffs2_extract.py` extracts it: 1,321 directory entries, with
+  6 inode nodes using LZO compression skipped. `jefferson` found nothing here, because it expects big-endian.
+  The tree is the same `/app` layout as the FM640-P, with `version.cfg` `model=D8X3NT`,
+  `sw_version=V1.01.03_200303`, `manufacture=IR_TECHNOLOGY`. `dm60com.so` has 101 command strings
+  (FM640-P: 70).
+- `backpack_128thermalcam.bin` (16 MiB): **not Linux**. It is the thermal core's own SPI flash: FPGA
+  bitstream, Nios II + uC/OS-II software, calibration tables and OSD resources. The flash map is in
+  [PROTOCOL.md](PROTOCOL.md#the-cores-own-flash-image).
 - A third file, `128thermalcam_NTSC.bin` (16 MiB, from Downloads), differs from `backpack_128thermalcam.bin`. It is
   not stored here because its provenance is unclear.
 - Sizes (16/32 MiB, no spare) suggest SPI NOR; that is an inference, not verified.
 
 ## FPGA
 
-No FPGA bitstream signature (Xilinx, iCE40, ECP5, Gowin, Altera) was found in any dump and no FPGA is visible in the
-FM640-P photos. If one exists it is probably on the backpack-unit side with its bitstream in a separate config flash.
+The 16 MiB core flash holds the FPGA configuration at offset 0 (Cyclone III/IV class, about 4 Mbit; exact part
+not yet read from the board). It is followed by a Nios II program running uC/OS-II that implements the
+command protocol. No open-source tool turns a Cyclone III/IV bitstream into a netlist, so the practical way
+into the logic is the Nios II software; see the tooling note in PROTOCOL.md.
 
 ## Open items
 
 - Obtain `face.bin` (Sunrise firmware package) from a vendor update, or dump the Sunrise board flash.
-- Extract the JFFS2 partition of the backpack 256 image and look at the 128 image's LZMA blobs.
-- Identify the FPGA (if any) and where its bitstream lives.
+- Decompile the Nios II software in `128thermalcam.bin` (needs Ghidra with the Nios II module) to get the core-side command table.
+- Read the FPGA part number from the board; check the 6 skipped LZO nodes in the JFFS2.
+- Decode the SPI raw frame header (`SPI_FRAME_HEADER`) and the SD16/DM10 binary protocol in `device.so`.
