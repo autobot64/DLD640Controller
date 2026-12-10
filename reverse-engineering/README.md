@@ -29,6 +29,9 @@ reverse-engineering/
     jffs2_extract.py    extract the little-endian JFFS2 on the backpack 256 image (offset 0x400000)
     armdis.py           ARM function disassembler for the camera's .so files (resolves strings and PLT calls)
     dm60_cases.py       trace the message-id switch inside dm60com.so
+    nios2dis.py         Nios II disassembler for the core flash image
+    nios2_handlers.py   list the core's command handlers and argument ranges
+  core_handlers.json    output of nios2_handlers.py (118 core commands)
   PROTOCOL.md           Dali core serial protocol as used by the camera firmware, the core's flash map
 ```
 
@@ -173,6 +176,6 @@ into the logic is the Nios II software; see the tooling note in PROTOCOL.md.
 ## Open items
 
 - Obtain `face.bin` (Sunrise firmware package) from a vendor update, or dump the Sunrise board flash.
-- Decompile the Nios II software in `128thermalcam.bin` (needs Ghidra with the Nios II module) to get the core-side command table.
+- Reduce the remaining core setters (`SAT SAH SAC STT SVB SVC ...`) to argument layouts, and decode the getter reply formats. The command table itself is done (PROTOCOL.md).
 - Read the FPGA part number from the board; check the 6 skipped LZO nodes in the JFFS2.
 - Decode the SPI raw frame header (`SPI_FRAME_HEADER`) and the SD16/DM10 binary protocol in `device.so`.

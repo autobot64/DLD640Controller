@@ -198,17 +198,76 @@ A walk of the image (file offsets):
 | `0xfcb01f` | last non-`0xFF` byte. |
 
 So the core is an FPGA with an embedded Nios II / uC/OS-II controller, and it is the Nios code
-that parses the `STX LEN payload SUM ETX` frames. The command strings (`SCO`, `GCO`, ...) are not
-present as text in the Nios binary, so the parser compares characters in code. That means the core-side
-command table could only be recovered with a Nios II disassembler or decompiler.
+that parses the `STX LEN payload SUM ETX` frames.
 
-### FPGA tooling
+## Core-side command table (decoded from the Nios II code)
+
+The command strings are not stored as text. The dispatcher (around `0x10033990`..`0x100345c0`)
+compares the first four payload bytes, `XYZ,`, as a big-endian 32-bit word (for example `GAB,` =
+`0x4741422C`) in a binary-search tree. Each match jumps to a small stub (`0x100340e8`..`0x100345b8`)
+that calls the real handler. This was recovered with the small disassembler `tools/nios2dis.py` and
+`tools/nios2_handlers.py`; the full result, with handler addresses, is in `core_handlers.json`.
+
+Addresses are virtual: `va = file_offset + 0x0FF8011B` (code linked near `0x10000000`, stack `0x14000000`).
+
+**The core accepts 118 commands.** That includes every pair the repo uses (`SCO`/`GCO`, `IBR`/`GBR`,
+`SZM`/`GZM`, `SPA`/`GPA`, `SMR`/`GMR`, `SEM`/`GEM`, `SRT`/`GRT`, `SRD`/`GRD`, `SHD`/`GHD`, `SET`/`GET`,
+`STD`/`GTD`, `SAV`/`GAV`), even though the Linux host never sends some of them. It also shows that
+the backpack-only commands exist in the core, so the 32 extra names are core features, not host features.
+
+All 118: `ALD API ASN ASV CBD CBM CBP CBS CBT CCM DBP DPI DRC GAB GAC GAG GAH GAN GAR GAS GAT GAV GBR GCB GCE
+GCM GCO GCP GCS GCT GDT GEH GEM GET GFV GIT GLG GLR GME GMR GMS GMV GNU GPA GPC GPI GPM GPT GRD GRP GRT GSM
+GTA GTC GTD GTI GTM GTS GTT GTV GVB GVC GWP GZM IBR INT KBD LRD LRE LRS MSV MTC MTD QYA QYI QYM SAC SAG SAH
+SAS SAT SAV SCB SCE SCO SCP SCT SCX SCY SDT SEH SEM SET SHD SLG SLR SMC SMR SMS SMV SNU SOT SPA SRD SRP SRT
+SSM STD STS STT SVB SVC SVF SVS SWP SZM VTP`
+
+### Setter argument limits
+
+Read from the range compares in each handler, so they are what the core accepts, not what the
+manual says. The handlers parse up to three or four digits after `CMD,` up to the next comma.
+Treat a value outside the range as rejected. "Inferred" means the compare constants were read but
+not every code path was traced.
+
+| Command | Accepted argument | Maps to |
+|---|---|---|
+| `SCO` | 0-255 | gain |
+| `IBR` | 0-255 | brightness |
+| `SEM` | 0-100 | emissivity x100 |
+| `SHD` | 0-100 | humidity % |
+| `SET` | -40 to 60 | ambient temperature, degrees C |
+| `SRT` | -100 to 100 | revise temperature, x10 degrees C |
+| `SRD` | 0-5000 | revise distance, x100 m |
+| `SAV` | 0-10000 | **fire threshold**: the handler rejects values of 10001 and above. That favours **0-10000** over both the manual (0-21000) and the wiki (0-9999), at least for this firmware |
+| `SPA` | 0-12 | palette (13 palettes) |
+| `SZM` | 1-4 (a single digit) | zoom |
+| `SMR` | 0-3 | mirror bitmask |
+| `STD` `STS` `SEH` `SWP` `SNU` `SOT` `SMS` `SMV` `DRC` | a single digit, `0` or `1` | on/off flags |
+| `SCX` `SCY` | `+1` or `-1` | cursor step |
+| `VTP` | 400-4000 | inferred |
+| `SCP` | 5-60 | inferred |
+| `SCT` | 0-500 | inferred |
+| `SLR` | 0-9 | inferred |
+| `SLG` | -500 to 500 | inferred |
+| `SRP` | two values, each 0-2 | inferred |
+
+The remaining setters (`SAC SAH SAT SCB SCE SDT SSM STT SVB SVC SVF SVS CBM CBP ...`) were not reduced to
+a single clean range.
+
+### Replies
+
+A successful setter writes `,1,` into the reply; an out-of-range or bad argument writes `,0,`. This is
+read from the `SCO` handler: it copies up to 3 characters, calls `atoi`, rejects values of 256 and
+above, and patches bytes 6-8 of the reply buffer. I did not check the other handlers one by one.
+The repo's response matching by command name is consistent with this.
+
+## FPGA tooling
 
 - **Bitstream to netlist** for Cyclone III/IV: no open-source tool does this. Yosys/nextpnr support
   iCE40, ECP5, Gowin and Xilinx 7-series (through prjxray), and `Mistral` covers **Cyclone V** only.
   The bitstream format of Cyclone III/IV is undocumented. What can be done is carving out the data
-  (memory init contents, the Nios II program) and re-deriving behaviour from the software.
-- **Nios II software** is the practical target. Ghidra has a Nios II processor module and would give a real
-  decompilation of the command parser. It was not installed on this machine, so only a small
-  hand-written disassembly was done (enough to confirm the instruction set and the load address
-  `va = file_offset + 0x0FF8011B`, i.e. code linked at about `0x10000000`).
+  (memory init contents, the Nios II program) and re-deriving behaviour from the software, which is
+  what this document does.
+- **Nios II software**: Ghidra 12.2 has **no Nios II processor module**; an earlier version of this
+  note said it did, which was wrong. `tools/nios2dis.py` is a small hand-written Nios II
+  disassembler instead. It decodes the code cleanly (reset code, stack at `0x14000000`, BSS clear,
+  handler prologues). Real decompilation would need a third-party Nios II SLEIGH module.
