@@ -1,0 +1,1093 @@
+{
+ "ALD": {
+  "stub": "0x100341a4",
+  "fn": "0x10029680",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 2",
+   "cmpgei 5"
+  ]
+ },
+ "API": {
+  "stub": "0x100341dc",
+  "fn": "0x1002a918",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "ASN": {
+  "stub": "0x10034190",
+  "fn": "0x10029414",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 2",
+   "cmpgeui 5"
+  ]
+ },
+ "ASV": {
+  "stub": "0x100341b0",
+  "fn": "0x100297f4",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 2",
+   "cmpgei 5"
+  ]
+ },
+ "CBD": {
+  "stub": "0x1003450c",
+  "fn": "0x10031b00",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "CBM": {
+  "stub": "0x100344f8",
+  "fn": "0x100316e8",
+  "arg_byte": false,
+  "atoi": 2,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 11",
+   "cmplti 16",
+   "cmpnei 1",
+   "cmpnei 1"
+  ]
+ },
+ "CBP": {
+  "stub": "0x100341c8",
+  "fn": "0x1002a284",
+  "arg_byte": false,
+  "atoi": 3,
+  "cmps": [
+   "cmpeqi 67",
+   "cmpeqi 83",
+   "cmpeqi 66",
+   "cmplti 3",
+   "cmplti 3",
+   "cmpnei 11",
+   "cmpnei 4",
+   "cmpnei 1"
+  ]
+ },
+ "CBS": {
+  "stub": "0x10034504",
+  "fn": "0x10031a94",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "CBT": {
+  "stub": "0x100344e8",
+  "fn": "0x100313d0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "CCM": {
+  "stub": "0x100340e8",
+  "fn": "0x10027b74",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "DBP": {
+  "stub": "0x10034238",
+  "fn": "0x1002b63c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "DPI": {
+  "stub": "0x100341d4",
+  "fn": "0x1002a89c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "DRC": {
+  "stub": "0x10034150",
+  "fn": "0x10028874",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "GAB": {
+  "stub": "0x100344cc",
+  "fn": "0x10030ff0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmplti 3"
+  ]
+ },
+ "GAC": {
+  "stub": "0x100345b8",
+  "fn": "0x10033060",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1",
+   "cmpeqi 253",
+   "cmpgei 254",
+   "cmpeqi 16",
+   "cmpeqi 252",
+   "cmpeqi 254",
+   "cmpeqi 255"
+  ]
+ },
+ "GAG": {
+  "stub": "0x10034104",
+  "fn": "0x10027d84",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GAH": {
+  "stub": "0x10034590",
+  "fn": "0x10032d14",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GAN": {
+  "stub": "0x1003419c",
+  "fn": "0x10029578",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GAR": {
+  "stub": "0x10034514",
+  "fn": "0x10031b6c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmplti 10"
+  ]
+ },
+ "GAS": {
+  "stub": "0x1003457c",
+  "fn": "0x10032640",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GAT": {
+  "stub": "0x100345a4",
+  "fn": "0x100329b8",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GAV": {
+  "stub": "0x10034288",
+  "fn": "0x1002bf98",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GBR": {
+  "stub": "0x10034260",
+  "fn": "0x1002ba6c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCB": {
+  "stub": "0x100344e0",
+  "fn": "0x100312cc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCE": {
+  "stub": "0x100344c4",
+  "fn": "0x10030ee4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCM": {
+  "stub": "0x100344f0",
+  "fn": "0x1003143c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCO": {
+  "stub": "0x10034274",
+  "fn": "0x1002bd14",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCP": {
+  "stub": "0x1003449c",
+  "fn": "0x10030a48",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCS": {
+  "stub": "0x100340f0",
+  "fn": "0x10027bd0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GCT": {
+  "stub": "0x100344b0",
+  "fn": "0x10030c94",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GDT": {
+  "stub": "0x1003424c",
+  "fn": "0x1002b7ec",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GEH": {
+  "stub": "0x10034318",
+  "fn": "0x1002c7f8",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GEM": {
+  "stub": "0x10034384",
+  "fn": "0x1002d588",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GET": {
+  "stub": "0x100343d4",
+  "fn": "0x1002e144",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GFV": {
+  "stub": "0x10034360",
+  "fn": "0x1002d2f8",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GHD": {
+  "stub": "0x100343c0",
+  "fn": "0x1002de48",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GIT": {
+  "stub": "0x100341e4",
+  "fn": "0x1002a998",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GLG": {
+  "stub": "0x1003453c",
+  "fn": "0x100320a4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GLR": {
+  "stub": "0x10034528",
+  "fn": "0x10031e58",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GME": {
+  "stub": "0x10034228",
+  "fn": "0x1002b4a8",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 3",
+   "cmpeqi 10",
+   "cmpeqi 16",
+   "cmpeqi 17",
+   "cmpeqi 18",
+   "cmpnei 19"
+  ]
+ },
+ "GMR": {
+  "stub": "0x10034370",
+  "fn": "0x1002cebc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GMS": {
+  "stub": "0x10034488",
+  "fn": "0x100307f8",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GMV": {
+  "stub": "0x10034568",
+  "fn": "0x100323e8",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GNU": {
+  "stub": "0x100342f4",
+  "fn": "0x1002c5fc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GPA": {
+  "stub": "0x1003432c",
+  "fn": "0x1002ca50",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GPC": {
+  "stub": "0x10034448",
+  "fn": "0x1002f3b4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GPI": {
+  "stub": "0x10034440",
+  "fn": "0x1002f258",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GPM": {
+  "stub": "0x10034438",
+  "fn": "0x1002f0fc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GPT": {
+  "stub": "0x10034188",
+  "fn": "0x100290f8",
+  "arg_byte": false,
+  "atoi": 2,
+  "cmps": [
+   "cmplti 3",
+   "cmplti 3"
+  ]
+ },
+ "GRD": {
+  "stub": "0x100343ac",
+  "fn": "0x1002db5c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GRP": {
+  "stub": "0x10034168",
+  "fn": "0x10028c10",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GRT": {
+  "stub": "0x10034398",
+  "fn": "0x1002d874",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GSM": {
+  "stub": "0x10034340",
+  "fn": "0x1002cbfc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GTA": {
+  "stub": "0x10034428",
+  "fn": "0x1002ee14",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GTC": {
+  "stub": "0x10034430",
+  "fn": "0x1002ef88",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GTD": {
+  "stub": "0x100343e8",
+  "fn": "0x1002e41c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GTI": {
+  "stub": "0x10034420",
+  "fn": "0x1002eca0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GTM": {
+  "stub": "0x10034418",
+  "fn": "0x1002eb2c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GTS": {
+  "stub": "0x100343fc",
+  "fn": "0x1002e6ac",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GTT": {
+  "stub": "0x10034410",
+  "fn": "0x1002e9c0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1"
+  ]
+ },
+ "GTV": {
+  "stub": "0x10034450",
+  "fn": "0x1002f538",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 2",
+   "cmpnei 1",
+   "cmplti 10"
+  ]
+ },
+ "GVB": {
+  "stub": "0x1003412c",
+  "fn": "0x10028620",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GVC": {
+  "stub": "0x10034118",
+  "fn": "0x10028158",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GWP": {
+  "stub": "0x100342ac",
+  "fn": "0x1002c190",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "GZM": {
+  "stub": "0x100342d0",
+  "fn": "0x1002c3cc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "IBR": {
+  "stub": "0x10034254",
+  "fn": "0x1002b8f8",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 3",
+   "cmpltui 256"
+  ]
+ },
+ "INT": {
+  "stub": "0x100341ec",
+  "fn": "0x1002ab28",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": []
+ },
+ "KBD": {
+  "stub": "0x1003421c",
+  "fn": "0x1002b160",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpgeui 41",
+   "cmpltui 2764",
+   "cmpnei 2767",
+   "cmpnei 2",
+   "cmpnei 2",
+   "cmpnei 2",
+   "cmpnei 1",
+   "cmpnei 2"
+  ]
+ },
+ "LRD": {
+  "stub": "0x10034554",
+  "fn": "0x10032288",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "LRE": {
+  "stub": "0x10034544",
+  "fn": "0x100321b0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "LRS": {
+  "stub": "0x1003454c",
+  "fn": "0x1003221c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "MSV": {
+  "stub": "0x10034230",
+  "fn": "0x1002b5d0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "MTC": {
+  "stub": "0x10034464",
+  "fn": "0x1002fff0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 2",
+   "cmpeqi 83",
+   "cmpeqi 85",
+   "cmpnei 1",
+   "cmpnei 49"
+  ]
+ },
+ "MTD": {
+  "stub": "0x10034470",
+  "fn": "0x100302d0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 2",
+   "cmpeqi 83",
+   "cmpeqi 85",
+   "cmpnei 49",
+   "cmpnei 17",
+   "cmpnei 16"
+  ]
+ },
+ "QYA": {
+  "stub": "0x10034348",
+  "fn": "0x1002cfec",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "QYI": {
+  "stub": "0x10034358",
+  "fn": "0x1002d1f4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "QYM": {
+  "stub": "0x10034350",
+  "fn": "0x1002d0f0",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "SAC": {
+  "stub": "0x100345ac",
+  "fn": "0x10032e98",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1",
+   "cmpgeui 5",
+   "cmplti 3261",
+   "cmpgei 3262",
+   "cmpnei 1"
+  ]
+ },
+ "SAG": {
+  "stub": "0x100340f8",
+  "fn": "0x10027c4c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 1",
+   "cmpeqi 2",
+   "cmpnei 1"
+  ]
+ },
+ "SAH": {
+  "stub": "0x10034584",
+  "fn": "0x10032b60",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 20001",
+   "cmpnei 1"
+  ]
+ },
+ "SAS": {
+  "stub": "0x10034570",
+  "fn": "0x100324f4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1",
+   "cmpeqi 48",
+   "cmpeqi 49",
+   "cmpnei 1"
+  ]
+ },
+ "SAT": {
+  "stub": "0x10034598",
+  "fn": "0x100327c0",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmpnei 1",
+   "cmplti 16",
+   "cmplti -40",
+   "cmpgei 251",
+   "cmplti 100",
+   "cmpgei 651",
+   "cmpnei 1"
+  ]
+ },
+ "SAV": {
+  "stub": "0x1003427c",
+  "fn": "0x1002be48",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 5",
+   "cmpltui 10001"
+  ]
+ },
+ "SCB": {
+  "stub": "0x100344d4",
+  "fn": "0x10031194",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 3",
+   "cmpnei 1"
+  ]
+ },
+ "SCE": {
+  "stub": "0x100344b8",
+  "fn": "0x10030da0",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 3",
+   "cmpnei 1"
+  ]
+ },
+ "SCO": {
+  "stub": "0x10034268",
+  "fn": "0x1002bba0",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 3",
+   "cmpltui 256"
+  ]
+ },
+ "SCP": {
+  "stub": "0x10034490",
+  "fn": "0x10030904",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmplti 5",
+   "cmpgei 61",
+   "cmpnei 1"
+  ]
+ },
+ "SCT": {
+  "stub": "0x100344a4",
+  "fn": "0x10030b54",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 501",
+   "cmpnei 1"
+  ]
+ },
+ "SCX": {
+  "stub": "0x10034170",
+  "fn": "0x10028dbc",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 43",
+   "cmpeqi 45"
+  ]
+ },
+ "SCY": {
+  "stub": "0x1003417c",
+  "fn": "0x10028f58",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 43",
+   "cmpeqi 45"
+  ]
+ },
+ "SDT": {
+  "stub": "0x10034240",
+  "fn": "0x1002b704",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "SEH": {
+  "stub": "0x100342fc",
+  "fn": "0x1002c700",
+  "arg_byte": true,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "SEM": {
+  "stub": "0x10034378",
+  "fn": "0x1002d3fc",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 101",
+   "cmpnei 1"
+  ]
+ },
+ "SET": {
+  "stub": "0x100343c8",
+  "fn": "0x1002dfb0",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmplti -40",
+   "cmpgei 61",
+   "cmpnei 1"
+  ]
+ },
+ "SHD": {
+  "stub": "0x100343b4",
+  "fn": "0x1002dcb8",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 101",
+   "cmpnei 1"
+  ]
+ },
+ "SLG": {
+  "stub": "0x10034530",
+  "fn": "0x10031f5c",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmplti -500",
+   "cmpgei 501",
+   "cmpnei 1"
+  ]
+ },
+ "SLR": {
+  "stub": "0x1003451c",
+  "fn": "0x10031d20",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 10",
+   "cmpnei 1"
+  ]
+ },
+ "SMC": {
+  "stub": "0x10034458",
+  "fn": "0x1002f968",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "SMR": {
+  "stub": "0x10034368",
+  "fn": "0x1002cd08",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 1",
+   "cmpgei 2",
+   "cmpeqi 2",
+   "cmpeqi 3"
+  ]
+ },
+ "SMS": {
+  "stub": "0x1003447c",
+  "fn": "0x100306f4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "SMV": {
+  "stub": "0x1003455c",
+  "fn": "0x100322f4",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "SNU": {
+  "stub": "0x100342d8",
+  "fn": "0x1002c4dc",
+  "arg_byte": true,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49",
+   "cmpnei 1"
+  ]
+ },
+ "SOT": {
+  "stub": "0x10034134",
+  "fn": "0x10028790",
+  "arg_byte": true,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "SPA": {
+  "stub": "0x10034320",
+  "fn": "0x1002c904",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 2",
+   "cmpgeui 13"
+  ]
+ },
+ "SRD": {
+  "stub": "0x100343a0",
+  "fn": "0x1002d9d0",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmpgei 5001",
+   "cmpnei 1"
+  ]
+ },
+ "SRP": {
+  "stub": "0x1003415c",
+  "fn": "0x1002895c",
+  "arg_byte": false,
+  "atoi": 2,
+  "cmps": [
+   "cmpltui 3",
+   "cmpltui 3",
+   "cmpnei 1"
+  ]
+ },
+ "SRT": {
+  "stub": "0x1003438c",
+  "fn": "0x1002d6e4",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 16",
+   "cmplti -100",
+   "cmpgei 101",
+   "cmpnei 1"
+  ]
+ },
+ "SSM": {
+  "stub": "0x10034334",
+  "fn": "0x1002cb5c",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": []
+ },
+ "STD": {
+  "stub": "0x100343dc",
+  "fn": "0x1002e2ac",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49",
+   "cmpnei 1",
+   "cmpnei 1"
+  ]
+ },
+ "STS": {
+  "stub": "0x100343f0",
+  "fn": "0x1002e584",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1",
+   "cmpeqi 48",
+   "cmpeqi 49",
+   "cmpnei 1"
+  ]
+ },
+ "STT": {
+  "stub": "0x10034404",
+  "fn": "0x1002e818",
+  "arg_byte": false,
+  "atoi": 0,
+  "cmps": [
+   "cmpnei 1",
+   "cmpgeui 5",
+   "cmpnei 2978",
+   "cmpltui 2978",
+   "cmpgeui 2979",
+   "cmpnei 1"
+  ]
+ },
+ "SVB": {
+  "stub": "0x10034120",
+  "fn": "0x10028260",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmpeqi 45",
+   "cmpnei 43",
+   "cmpeqi 11057",
+   "cmpeqi 11569",
+   "cmpnei 16383",
+   "cmplti 16384",
+   "cmpltui 6",
+   "cmplti 16384"
+  ]
+ },
+ "SVC": {
+  "stub": "0x1003410c",
+  "fn": "0x10027e8c",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmpeqi 45",
+   "cmpnei 43",
+   "cmpeqi 11057",
+   "cmpeqi 11569",
+   "cmpnei 1023",
+   "cmpnei 1",
+   "cmpnei 44",
+   "cmplti 1024"
+  ]
+ },
+ "SVF": {
+  "stub": "0x10034204",
+  "fn": "0x1002ae40",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": []
+ },
+ "SVS": {
+  "stub": "0x100341f8",
+  "fn": "0x1002aca4",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": []
+ },
+ "SWP": {
+  "stub": "0x10034290",
+  "fn": "0x1002c0a4",
+  "arg_byte": true,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 48",
+   "cmpeqi 49"
+  ]
+ },
+ "SZM": {
+  "stub": "0x100342b4",
+  "fn": "0x1002c298",
+  "arg_byte": true,
+  "atoi": 0,
+  "cmps": [
+   "cmpeqi 50",
+   "cmpgei 51",
+   "cmpeqi 49",
+   "cmpeqi 51",
+   "cmpeqi 52"
+  ]
+ },
+ "VTP": {
+  "stub": "0x10034210",
+  "fn": "0x1002afdc",
+  "arg_byte": false,
+  "atoi": 1,
+  "cmps": [
+   "cmplti 400",
+   "cmpgei 4001"
+  ]
+ }
+}
