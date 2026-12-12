@@ -92,10 +92,10 @@ not fully decoded.
 | `QYA` `QYI` `QYM` | Max / min / average temperature queries. The host log lines read `max=%d`, `min=%d`, `avg=%d`. |
 | `STV` | Companion to `GTV`; sent right after `dm60com_send_gtv` has built a `GTV` packet. |
 | `KBD,%c` | Key press (`+ - F M C S`...). In the repo already. |
-| `SDT,YYYY-MM-DD hh:mm:ss,` | Set date and time (`%04d-%02d-%02d %02d:%02d:%02d`). |
+| `SDT,YYYY-MM-DD hh:mm:ss,` | What the host sends as "set date and time" (`%04d-%02d-%02d %02d:%02d:%02d`). **The D8X3 core does not take this**: its `SDT` handler accepts only `0` or `1` (show temperature in the OSD), as the RECESSIM wiki also says. |
 | `IPP,a.b.c.d,mask,gw,dns,9989,9998,` | Network settings pushed to the core: IP, netmask, gateway, DNS (each `%03d.%03d.%03d.%03d`), then ports 9989 and 9998. Defaults in the code: 192.168.1.102, 255.255.255.0, 192.168.1.1, 192.168.0.1. |
 | `MAC,xx:xx:xx:xx:xx:xx` | Set MAC address (default `00:60:A9:10:00:01`). |
-| `SSP` | General "set parameter" command, selector given by the arguments. The host calls it for alarm colour, alarm enable and alarm temperature per `DMPOINT%d`, `ISOTHERM%d`, `AreaType`, `TempDisplay`, image mode (`Auto`/`Manual`) and the language (`Ch`) in `SYSTEM`. Log lines: `ALARMCOLOR packet:%d,%d,%d`, `ALARMENABLE packet:%d,%d,%d`, `ALARMTEMP packet:%d,%d,%d`. |
+| `SSP` | **Not accepted by the D8X3 core** (see the cross-check section). General "set parameter" command, selector given by the arguments. The host calls it for alarm colour, alarm enable and alarm temperature per `DMPOINT%d`, `ISOTHERM%d`, `AreaType`, `TempDisplay`, image mode (`Auto`/`Manual`) and the language (`Ch`) in `SYSTEM`. Log lines: `ALARMCOLOR packet:%d,%d,%d`, `ALARMENABLE packet:%d,%d,%d`, `ALARMTEMP packet:%d,%d,%d`. |
 | `SMP` | Measurement object (point, line, area) geometry, from `DMPOINT%d`/`DMLINE0`/`DMAREA%d` (`StartX/StartY/EndX/EndY/AnchorX/AnchorY`, `LineType` `Hori/Vert/Slash`, `Mode` `High/Low/Avg`). |
 | `STS` | Temperature display on/off (`TempDisplay`). |
 | `SCP` `CCP` | `SCP,%d,` sets a preset; `CCP` calls a preset (`DMCPRESET%d` with `Pos`). |
@@ -181,14 +181,14 @@ A walk of the image (file offsets):
 
 | Offset | Content |
 |---|---|
-| `0x000000`-`0x07ffdf` | FPGA configuration bitstream: starts with 32 bytes of `0xFF`, then high-entropy data with the repeated 4-byte patterns typical of a Cyclone III/IV image, and a zero tail. The bitstream is about 4 Mbit (EP3C16 / EP4CE15 class; not verified, the part marking is still needed). |
+| `0x000000`-`0x07ffdf` | FPGA configuration bitstream (a **Cyclone IV**, per the RECESSIM wiki): starts with 32 bytes of `0xFF`, then high-entropy data with repeated 4-byte patterns and a zero tail. About 4 Mbit by size (EP4CE15 class; the exact part is not confirmed). The flash itself is a Winbond 25Q128JV per the wiki. |
 | `0x07ffe0`-`0x166xxx` | **Nios II** software for the soft CPU inside the FPGA. Instruction words sit at byte offset 1 mod 4. Opcode histogram at that alignment: `0x3a` (R-type) 20 %, `0x04` addi 18 %, `0x17` ldw 14 %, `0x15` stw 9 %. |
 | `0x10ed00`-`0x111000` | Read-only data of that software: Altera HAL (`/dev/epcs_controller`, `/dev/jtag_uart`, `/dev/uart`, `/mnt/host`), **uC/OS-II** (`uC/OS-II Idle`, `uC/OS-II Stat`), `ID_*` OSD resource names, `FPA:DLD640`, `FPA:DLD641`, `FPA:DLD384`, `FPA:DLD384-6`, `FPA:DLC384`, `Prj:D843/D843T/D843C`, `Soft:v2.01.01`, `Logic:v%d.%02d.%02d`, `ImgLib:v..`, `MTLib:v..`. |
 | `0x156000`-`0x166400` | OSD menu strings (gain, enhance, alarm, vtemp, avoid-burn...) and `ID_*` menu tokens. |
 | `0x166400`-`0x1fffff` | `0xFF` (erased). |
-| `0x200000` | Table block (headers like `02 00 f5 1b a8 00 01 00`), probably gain/NUC tables. |
-| `0x280000`-`0x310000` | 16-bit LUT tables (values around `0x1a00`-`0x1d00`), probably detector calibration. |
-| `0x4c0000`-`0x550000`, `0x580000`-`0x610000` | Two identical 16-bit table sets (second copy at +`0xC0000`), probably temperature/gray conversion. |
+| `0x200000` | **Device settings** (per the wiki): gain, brightness, palette, emissivity, mirror and so on, one field per setter, at the offsets listed in the wiki. Read and written at startup, when the OSD closes, and by `MSV`. |
+| `0x280000`-`0x310000` | **Flat-field correction map** (16-bit values around `0x1a00`-`0x1d00`), per the wiki. |
+| `0x4c0000`-`0x550000`, `0x580000`-`0x610000` | **Bad-pixel correction map** at `0x4c0000` per the wiki; the data at `0x580000` is byte-identical to it in this dump. I read these first as temperature tables, which was wrong. |
 | `0x740000`, `0x800000`, `0x8c0000` | `GUIX` font/glyph resource blocks. |
 | `0x7c0000`, `0x880000`, `0x940000` | UTF-8 text resource blocks (`ID_TEXT_BEGIN=BEGIN` ...), the language strings. |
 | `0xe80000` | Small config record. |
@@ -213,7 +213,7 @@ Addresses are virtual: `va = file_offset + 0x0FF8011B` (code linked near `0x1000
 **The core accepts 118 commands.** That includes every pair the repo uses (`SCO`/`GCO`, `IBR`/`GBR`,
 `SZM`/`GZM`, `SPA`/`GPA`, `SMR`/`GMR`, `SEM`/`GEM`, `SRT`/`GRT`, `SRD`/`GRD`, `SHD`/`GHD`, `SET`/`GET`,
 `STD`/`GTD`, `SAV`/`GAV`), even though the Linux host never sends some of them. It also shows that
-the backpack-only commands exist in the core, so the 32 extra names are core features, not host features.
+most backpack-only host commands exist in the core (all but `AVS` and `PTS`, which are reply-only per the wiki), so those extra names are core features, not host features.
 
 All 118: `ALD API ASN ASV CBD CBM CBP CBS CBT CCM DBP DPI DRC GAB GAC GAG GAH GAN GAR GAS GAT GAV GBR GCB GCE
 GCM GCO GCP GCS GCT GDT GEH GEM GET GFV GIT GLG GLR GME GMR GMS GMV GNU GPA GPC GPI GPM GPT GRD GRP GRT GSM
@@ -255,7 +255,7 @@ a single clean range.
 
 ### Replies
 
-A successful setter writes `,1,` into the reply; an out-of-range or bad argument writes `,0,`. This is
+A successful setter writes `,1,` into the reply; an out-of-range or bad argument writes `,0,`. The RECESSIM wiki adds a third value: `2` means the command itself is not valid. This is
 read from the `SCO` handler: it copies up to 3 characters, calls `atoi`, rejects values of 256 and
 above, and patches bytes 6-8 of the reply buffer. I did not check the other handlers one by one.
 The repo's response matching by command name is consistent with this.
@@ -271,3 +271,38 @@ The repo's response matching by command name is consistent with this.
   note said it did, which was wrong. `tools/nios2dis.py` is a small hand-written Nios II
   disassembler instead. It decodes the code cleanly (reset code, stack at `0x14000000`, BSS clear,
   handler prologues). Real decompilation would need a third-party Nios II SLEIGH module.
+
+## Cross-check with the RECESSIM wiki
+
+Compared against [Dali D8X3N Thermal Camera](https://wiki.recessim.com/view/Dali_D8X3N_Thermal_Camera)
+(revision of 29 September 2026). The wiki's command list came from brute-forcing `AAA`..`ZZZ` on the UART plus
+strings from `dm60com.so`; this document's core table came from the Nios II code, so the two are independent.
+
+**Agrees**
+
+- Framing, 38400 baud default, `/dev/ttyAMA2`, `KBD,C` as the shutter calibration key.
+- Reply value `0` = invalid or out-of-range parameters, `1` = OK, `2` = invalid command.
+- Flash map: Cyclone IV bitstream at 0, settings `0x200000`, flat-field `0x280000`, bad pixels `0x4C0000`,
+  GUIX at `0x740000`/`0x800000`/`0x8C0000`, `BPRP` at `0xF80000`, `3DTM` at `0xF40000`, crosshair BMP at `0xEC0000`.
+- Ranges the wiki lists match the handler checks: `SCO` 0-255, `IBR` 0-255, `SMR` 0-3, `SRT` -100..100,
+  `SEM` 0-100, `SHD` 0-100, `SZM` 1-4, `SCT` 1-500, `SCP` 5-60, `SLG` -500..500, `VTP` 400-4000.
+- The command names the wiki marks "unknown" (`STS STT SAC SAH SAS SAT GAC GAH GAS GAT GPC GPI GPM GTA GTC GTI GTM GTS GTT GME`)
+  are all real core commands (handler addresses in `core_handlers.json`).
+
+**Differences and additions**
+
+- **Host-only commands.** 32 names that `dm60com.so` sends are *not in this core's command table*:
+  `APF AVS BAB BPT CAL CCP FRZ GFZ GMM GSI GSP GSS HTH IPP LIV MAC MEH MTG PTS SDC SMP SPF SSP STV SVA SVD SVL SVU TTH UFD UFP YTC`.
+  This matches the wiki's "unconfirmed and non working (from dm60comm.so)" list. They belong to a different
+  core generation (the FM640-P's own core is not in these dumps), so do not expect them to work on a D8X3N.
+  `MEH` is the one the wiki lists as working ("turn off indication info"); it was not found in the core table
+  I extracted, so it may be handled elsewhere or differ by firmware version.
+- **`SDT`**: the core takes `0`/`1` (show temperature), not a date and time.
+- **`SAV` range.** The wiki says 0-9999 (and the repo follows it). The handler accepts values below 10001, so
+  10000 is accepted by this firmware. The manual's 0-21000 is not what the code checks.
+- **`SPA`**: wiki says "0-10?"; the code accepts 0-12.
+- **`SRP`**: the wiki gives x 0-639, y 0-479; the handler I read bounds two values to 0-2, which looks like a
+  sub-mode selector, not the coordinates. Treat the coordinate range as unverified.
+- **Flash**: the wiki's settings offsets (`SAG` at `0x0`, `SCO` at `0xA2`, `SEM` at `0xF8`...) are relative to
+  `0x200000`; with this dump they can be checked directly against `backpack_128thermalcam.bin`.
+- The wiki's `GTV` format (`1,3,10`: enable, type, count) matches what the host sends.
