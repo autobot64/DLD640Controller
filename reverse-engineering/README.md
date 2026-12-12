@@ -179,3 +179,23 @@ into the logic is the Nios II software; see the tooling note in PROTOCOL.md.
 - Reduce the remaining core setters (`SAT SAH SAC STT SVB SVC ...`) to argument layouts, and decode the getter reply formats. The command table itself is done (PROTOCOL.md).
 - Read the FPGA part number from the board; check the 6 skipped LZO nodes in the JFFS2.
 - Decode the SPI raw frame header (`SPI_FRAME_HEADER`) and the SD16/DM10 binary protocol in `device.so`.
+
+## Video out and thermal-over-visible overlay (static analysis, nothing run)
+
+Evidence for what the Hi3519V101 board (FM640-P, "type 2") can do. The two cameras the user owns map to the
+EEVblog "Type 1" (backpack, no AI chip) and "Type 2" (fixed cable, Sunrise AI daughterboard).
+
+- `ko/load3519v101` loads `hi3519v101_vou.ko detectCycle=0` (comment: "close dac detect") and
+  `pinmux.sh -vo BT1120` (digital video out). The HDMI transmitter driver (`hi_sil9136.ko`, 1080p30 or 4K30 modes)
+  is present in the script but commented out.
+- `hisi.so` opens and configures a VO device (`hisi_config_vodev`, `hi35xx_vodev_*`) and links the VO, VPSS,
+  VGS (`AddOsdTask`, `AddScaleTask`, `AddCoverTask`, `AddDrawLineTask`) and TDE (`BitmapMaskBlend`, `MultiBlending`) calls.
+- `dali.cfg`: `[SYSTEM] Output` = PAL/NTSC, and `[GPIO] CVBS_SEL` = GPIO0_6, output, default 0, commented `0:hi3516d`.
+  So a GPIO chooses the source of the analog output; which source is "1" is not stated.
+- `[AJUST]` holds `IPCPos1X/Y`, `IPCPos2X/Y` and `DMPos1X/Y`, `DMPos2X/Y`: two corresponding corners of the thermal
+  image in the visible image (`IPCResolution = 1080p`), which is an alignment table for thermal-to-visible mapping.
+- The shipped firmware outputs two separate streams (`[VENC0]` 640x480 25 fps thermal, `[VENC1]` 1920x1080 5 fps visible)
+  and draws face boxes and temperatures on each (`ccd_draw_face_with_temp`, `ir_draw_face_with_temp`).
+  No string indicates it blends the thermal picture over the visible one.
+- Thermal frames reach the SoC through a parallel VI port (`[IPCAMERA]` 640x480, raw 50 fps, temperature 25 fps) or
+  over SPI (`SPI_FRAME_HEADER`); which one the type-2 board uses was not determined.
