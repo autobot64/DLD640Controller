@@ -162,8 +162,11 @@ if it has one (this needs the part marking from the daughterboard photos).
 - `backpack_128thermalcam.bin` (16 MiB): **not Linux**. It is the thermal core's own SPI flash: FPGA
   bitstream, Nios II + uC/OS-II software, calibration tables and OSD resources. The flash map is in
   [PROTOCOL.md](PROTOCOL.md#the-cores-own-flash-image).
-- A third file, `128thermalcam_NTSC.bin` (16 MiB, from Downloads), differs from `backpack_128thermalcam.bin`. It is
-  not stored here because its provenance is unclear.
+- A third file, `128thermalcam_NTSC.bin` (16 MiB, from Downloads), is the **same core firmware**: it differs from
+  `backpack_128thermalcam.bin` in only 17 bytes, all inside a small table at `0x85cf9`-`0x85e19` (probably video timing,
+  going by the file name; not verified). It is not stored here because its provenance is unclear.
+- There is **no dump of the type 2 thermal core** locally: `withflash/` is the type 2 Linux NAND only, and both 16 MiB
+  core images are type 1.
 - Sizes (16/32 MiB, no spare) suggest SPI NOR; that is an inference, not verified.
 
 ## FPGA
