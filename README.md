@@ -145,10 +145,12 @@ immediately over UART, not just cached.
 `GET /fields` reports this same set programmatically; the web UI reads it
 once on load to badge any "local only" control.
 
-`fireThreshold`'s range is a specific unresolved conflict: the manual says
-0–21000, the wiki's `SAV` table says 0–9999. Neither's been confirmed —
-update the comment in `dali_fields.cpp` alongside `AppState`'s range if
-you nail it down.
+`fireThreshold`'s range is **0–10000**. That comes from the core's own `SAV`
+handler (decoded from the Nios II firmware, see
+[`reverse-engineering/PROTOCOL.md`](reverse-engineering/PROTOCOL.md)), which
+accepts values below 10001 and answers `0` (invalid) for anything larger.
+The manual's 0–21000 and the wiki's 0–9999 are both off. Values saved by older
+builds above 10000 are clamped when loaded.
 
 ## Reading from the camera / presets
 

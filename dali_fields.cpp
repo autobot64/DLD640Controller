@@ -20,7 +20,7 @@ const FieldInfo kFields[] = {
   {"humidityPct",       "SHD",   "GHD",   1.0,     false},
   {"ambientTempC",      "SET",   "GET",   1.0,     false},
   {"rangeGear",         "STD",   "GTD",   1.0,     false},
-  {"fireThreshold",     "SAV",   "GAV",   1.0,     false},  // manual says 0-21000; wiki's SAV table says 0-9999 -- unresolved, unverified either way
+  {"fireThreshold",     "SAV",   "GAV",   1.0,     false},  // core accepts 0-10000 (SAV handler in the Nios II firmware); manual's 0-21000 and wiki's 0-9999 are both wrong
   {"alarmEnabled",      nullptr, nullptr, 1.0,     true},   // no known command
 };
 // clang-format on

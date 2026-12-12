@@ -25,7 +25,7 @@ void AppState::load() {
   ambientTempC    = prefs.getFloat("ambT", ambientTempC);
   rangeGear       = prefs.getInt("rangeGear", rangeGear);
 
-  fireThreshold   = prefs.getInt("fireThr", fireThreshold);
+  fireThreshold   = constrain(prefs.getInt("fireThr", fireThreshold), 0, 10000);  // older builds allowed up to 21000
   alarmEnabled    = prefs.getBool("alarmEn", alarmEnabled);
 
   prefs.end();

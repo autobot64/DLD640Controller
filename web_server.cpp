@@ -202,10 +202,10 @@ static void handleConfigPost() {
   if (doc["humidityPct"].is<int>())    { g_state.humidityPct = constrain((int)doc["humidityPct"], 0, 100); DaliFields::pushField(s_link, g_state, "humidityPct"); }
   if (doc["ambientTempC"].is<float>()) { g_state.ambientTempC = constrain((float)doc["ambientTempC"], -20.0f, 600.0f); DaliFields::pushField(s_link, g_state, "ambientTempC"); }
   if (doc["rangeGear"].is<int>())      { g_state.rangeGear = constrain((int)doc["rangeGear"], 0, 1); DaliFields::pushField(s_link, g_state, "rangeGear"); }
-  // fireThreshold: manual says 0-21000, wiki's SAV table says 0-9999 -- neither
-  // confirmed against hardware (see dali_fields.cpp). Clamping to the wider,
-  // manual-sourced range so this isn't more restrictive than necessary.
-  if (doc["fireThreshold"].is<int>())  { g_state.fireThreshold = constrain((int)doc["fireThreshold"], 0, 21000); DaliFields::pushField(s_link, g_state, "fireThreshold"); }
+  // fireThreshold: the core's SAV handler accepts 0-10000 and rejects anything
+  // above (read from the Nios II firmware, see reverse-engineering/PROTOCOL.md).
+  // The manual's 0-21000 made the core answer 0 (invalid) for larger values.
+  if (doc["fireThreshold"].is<int>())  { g_state.fireThreshold = constrain((int)doc["fireThreshold"], 0, 10000); DaliFields::pushField(s_link, g_state, "fireThreshold"); }
   if (doc["alarmEnabled"].is<bool>())  { g_state.alarmEnabled = doc["alarmEnabled"]; }  // no known command
 
   if (touchedMirror) DaliFields::pushMirror(s_link, g_state);

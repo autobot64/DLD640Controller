@@ -53,7 +53,7 @@ static void fromJson(AppState& s, JsonDocument& doc) {
   if (doc["humidityPct"].is<int>())       s.humidityPct = doc["humidityPct"];
   if (doc["ambientTempC"].is<float>())    s.ambientTempC = doc["ambientTempC"];
   if (doc["rangeGear"].is<int>())         s.rangeGear = doc["rangeGear"];
-  if (doc["fireThreshold"].is<int>())     s.fireThreshold = doc["fireThreshold"];
+  if (doc["fireThreshold"].is<int>())     s.fireThreshold = constrain((int)doc["fireThreshold"], 0, 10000);
   if (doc["alarmEnabled"].is<bool>())     s.alarmEnabled = doc["alarmEnabled"];
 }
 
