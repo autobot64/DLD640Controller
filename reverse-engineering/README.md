@@ -8,8 +8,8 @@ Two units were dumped:
 
 | Unit | What it is | Flash dumped |
 |---|---|---|
-| **FM640-P** (small) | Main board `DL-0-212-A-1.2` (HiSilicon Hi3519V101, SK hynix DDR3, Winbond `25N01G…` 1 Gbit SPI NAND) plus a **Horizon Sunrise** AI daughterboard (`IPC V02`, 18-03-22) on connector J11 | 1 Gbit SPI NAND |
-| **Larger unit with "backpack"** | Separate design, no Sunrise chip | 16 MiB and 32 MiB images (no spare area) |
+| **FM640-P** (small), "type 2" | Main board `DL-0-212-A-1.2` (HiSilicon Hi3519V101, SK hynix DDR3, Winbond `25N01G…` 1 Gbit SPI NAND) plus a **Horizon Sunrise** AI daughterboard (`IPC V02`, 18-03-22) on connector J11 | 1 Gbit SPI NAND |
+| **Larger unit with "backpack"**, "type 1" | Separate design, no Sunrise chip | 16 MiB and 32 MiB images (no spare area) |
 
 Part markings were read from photos, so treat exact part numbers as approximate.
 
@@ -199,3 +199,32 @@ EEVblog "Type 1" (backpack, no AI chip) and "Type 2" (fixed cable, Sunrise AI da
   No string indicates it blends the thermal picture over the visible one.
 - Thermal frames reach the SoC through a parallel VI port (`[IPCAMERA]` 640x480, raw 50 fps, temperature 25 fps) or
   over SPI (`SPI_FRAME_HEADER`); which one the type-2 board uses was not determined.
+
+## Network access to the type 2 Linux board (static analysis, not yet tried on a camera)
+
+All of this is from the type 2 NAND image.
+
+- **Web UI defaults** (`/app/config/lighttpd.user.def`): `admin` / `admin` and `super` / `871897`. The unit may have changed them.
+- **Root password**: `/app/config/passwd.def` holds the DES-crypt hash `teDfKMagyVPkM`, which is **`DLroot`** (checked offline).
+  `/etc/passwd` is empty in the image; `userctrl.so` copies `passwd.def` over it at runtime.
+- **`upgrade` service**: `/etc/init.d/S90app` runs `/bin/upgrade -b`, a TCP server on **port 19999**. After a
+  password check against the system user database it can write files and run commands.
+  One quirk: a user whose password field is empty is accepted with any password.
+  Wire format (decoded from the binary, `tools/upgrade_client.py` implements it):
+
+  | Frame | Layout |
+  |---|---|
+  | header | `55 AA AA 55`, type (u32 big endian), length (u32 big endian), 4 reserved bytes |
+  | login request | type `0x80`, length `0x24`, payload = user[16] + password[20], NUL padded, sent in one segment |
+  | login reply | type `0x81`, payload u32: `0` accepted, `1` rejected and the connection closes |
+  | put file | type `0`, length = 128 + N, payload = path[128] + N bytes of data |
+  | run command | type `1`, payload = command line (max 1024). It is split on spaces and passed to `execvp`: no shell, quoting or pipes |
+  | output | type `2`, payload = stdout and stderr |
+  | status | type `3`, payload u32: exit status, or `0xFFFFFFFF` on failure |
+
+  The client was checked only against a loopback mock built from the same reading of the code, so it confirms the
+  byte layout is self-consistent, not that the real daemon accepts it.
+  Example: `python upgrade_client.py <camera-ip> run -P DLroot telnetd`. Telnet and FTP are commented out in `S90app`.
+- **Web firmware update**: the CGI decrypts uploads with `openssl enc -aes-256-cbc -d -k key` (password `key`) and the
+  update script installs the tarball over `/` at next boot, with no signature check seen. A crafted tarball could enable
+  telnet persistently; a bad one could leave the camera boot-looping.

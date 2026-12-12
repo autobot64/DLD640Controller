@@ -274,6 +274,13 @@ The repo's response matching by command name is consistent with this.
 
 ## Cross-check with the RECESSIM wiki
 
+**Which unit is which.** The RECESSIM page describes the **type 1** camera (the backpack unit: a Dali D8X3N core with a
+stacked glue board on its back). The core flash dump (`128thermalcam.bin`), the core command table and the flash map
+in this document are therefore **type 1**. The **type 2** camera (FM640-P with the Sunrise daughterboard) is the one
+whose Linux NAND was decoded; its own thermal core was **not** dumped, so its core firmware is unknown. The 32
+host commands that the type 1 core does not accept (listed below) are the candidates to try on a type 2 core.
+The Linux-side findings (login, update path, `upgrade` service) are from the type 2 NAND and were checked against it.
+
 Compared against [Dali D8X3N Thermal Camera](https://wiki.recessim.com/view/Dali_D8X3N_Thermal_Camera)
 (revision of 29 September 2026). The wiki's command list came from brute-forcing `AAA`..`ZZZ` on the UART plus
 strings from `dm60com.so`; this document's core table came from the Nios II code, so the two are independent.
